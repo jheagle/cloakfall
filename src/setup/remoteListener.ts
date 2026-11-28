@@ -8,6 +8,7 @@ import type { HintSetting } from './gameOptions'
 import type { RoomState } from '../../server/lobbyServer'
 import { htmlEscape } from 'si-funciona'
 import { track } from '../track'
+import { keepAwake } from '../wakeLock'
 
 /** The room's own last known state (its code, name, host, and players) - kept up to date by renderRoomState
  * below regardless of whether the waiting room is currently shown, so Play Again (see remotePlayAgainListener.ts)
@@ -100,6 +101,7 @@ const renderRoomState = (menu: DomItem, state: RoomState): void => {
  * message (the room closed on its own), show it on the Host/Join choice panel instead of the tiles. */
 const leaveToPresets = (menu: DomItem, message: string = ''): void => {
   disconnectLobbySocket()
+  keepAwake(false)
   history.replaceState(null, '', location.pathname)
   pendingJoinCode = null
   show(treeloom.getChildrenByClass('waiting-room', menu)[0], false)
@@ -131,6 +133,8 @@ const returnToWaitingRoom = (root: DomItem, state: RoomState): void => {
 
 export const enterWaitingRoom = (menu: DomItem, state: RoomState): void => {
   history.replaceState(null, '', `${location.pathname}?room=${state.roomCode}`)
+  // A phone that locks drops its socket: stay awake through the waiting room and the game it leads to
+  keepAwake(true)
   onRoomUpdate(newState => renderRoomState(menu, newState))
   onRoomClosed(() => leaveToPresets(menu, 'The host left - room closed.'))
   // The host ended (or restarted) the game from their game menu: back here, ready for the next game's first push

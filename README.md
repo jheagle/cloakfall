@@ -331,6 +331,13 @@ should be a single turn. Remote play already blocks the same thing independently
 ## Functions
 
 <dl>
+<dt><a href="#acquire">acquire()</a></dt>
+<dd><p>Take the lock if it is wanted, the tab is showing and we don&#39;t hold one already. Failures are ignored.</p>
+</dd>
+<dt><a href="#keepAwake">keepAwake(keep)</a></dt>
+<dd><p>Say whether the screen should stay awake: true on entering a waiting room or starting a game, false on going
+back to the menu.</p>
+</dd>
 <dt><a href="#releaseNotesUrl">releaseNotesUrl(forVersion)</a></dt>
 <dd><p>The release notes (&quot;what&#39;s new&quot;) for a version.</p>
 </dd>
@@ -1839,6 +1846,24 @@ should be a single turn. Remote play already blocks the same thing independently
 (lobbyServer.ts's gameAction handler), so this is redundant there - but it costs nothing to keep uniform.
 
 **Kind**: global constant  
+<a name="acquire"></a>
+
+## acquire()
+Take the lock if it is wanted, the tab is showing and we don't hold one already. Failures are ignored.
+
+**Kind**: global function  
+<a name="keepAwake"></a>
+
+## keepAwake(keep)
+Say whether the screen should stay awake: true on entering a waiting room or starting a game, false on going
+back to the menu.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| keep | 
+
 <a name="releaseNotesUrl"></a>
 
 ## releaseNotesUrl(forVersion)
