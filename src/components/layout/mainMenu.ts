@@ -217,7 +217,7 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
             {
               nodeName: 'div',
               attributes: {
-                className: 'form-group'
+                className: 'form-group hints-group'
               },
               children: [
                 { nodeName: 'label', attributes: { for: 'hint-setting', innerText: 'Sensor scans (hints)' } },

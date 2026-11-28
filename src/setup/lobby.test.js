@@ -12,6 +12,7 @@ import attackListener from '../attack/attackListener'
 import hintListener from '../attack/hintListener'
 import placementListener from './placementListener'
 import restart from './restart'
+import { getHintSetting } from './gameOptions'
 
 useGameLifecycle()
 
@@ -49,8 +50,27 @@ describe('the lobby', () => {
 
   test('the hint setting is chosen in the lobby; Optional is the default', () => {
     const doc = openMenu()
-    menuItem(doc, 'preset-solo').element.click()
+    menuItem(doc, 'preset-multi').element.click()
     expect(field(doc, 'hint-setting').value).toBe('optional')
+  })
+
+  test.each([
+    ['preset-solo', 'none'],
+    ['preset-multi', ''],
+    ['preset-robots', 'none']
+  ])('%s shows the sensor-scan choice: %s (only local multiplayer chooses in the lobby)', (preset, shown) => {
+    const doc = openMenu()
+    menuItem(doc, preset).element.click()
+    expect(menuItem(doc, 'hints-group').element.style.display).toBe(shown)
+  })
+
+  test.each([
+    [1, 1, 'optional'],
+    [0, 2, 'off'],
+    [2, 0, 'on']
+  ])('%i humans and %i robots start with hints %s, whatever the hidden choice says', (humans, robots, expected) => {
+    const { doc } = startGame({ humans, robots, hints: 'on' })
+    expect(getHintSetting(doc)).toBe(expected)
   })
 
   test.each([

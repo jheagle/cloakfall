@@ -31,7 +31,8 @@ const beginRound = (e: Event, mainForm: DomItem): boolean => {
     return false
   }
   const firstGoesFirst = (treeloom.getChildrenByName('first-go-first', mainForm)[0].element as HTMLInputElement).checked
-  const hints = (treeloom.getChildrenByName('hint-setting', mainForm)[0].element as HTMLSelectElement).value as HintSetting
+  // Only local multiplayer chooses in the lobby; the other game types always use their own (gamePresets.ts)
+  const hints = preset.fixedHints ?? (treeloom.getChildrenByName('hint-setting', mainForm)[0].element as HTMLSelectElement).value as HintSetting
   if (humans === 0) {
     robots = robots < 2 ? 2 : robots
   }

@@ -52,6 +52,7 @@ export const showLobby = (menu: DomItem, preset: GamePreset, values: LobbyValues
   update(treeloom.getChildrenByClass('human-group', form)[0], { style: { display: preset.humansShown ? '' : 'none' } })
   update(treeloom.getChildrenByClass('lobby-title', menu)[0], { innerHTML: preset.title })
   update(treeloom.getChildrenByClass('first-group', form)[0], { style: { display: preset.firstShown ? '' : 'none' } })
+  update(treeloom.getChildrenByClass('hints-group', form)[0], { style: { display: preset.fixedHints === null ? '' : 'none' } })
   show(presets, false)
   show(form, true)
 }
