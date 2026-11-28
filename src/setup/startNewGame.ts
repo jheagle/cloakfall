@@ -12,6 +12,7 @@ import showShipsControl from '../components/layout/showShipsControl'
 import shadeShips from '../cells/shadeShips'
 import { listenForOwnBoard } from './ownBoardReveal'
 import { trackGameStart } from '../track'
+import { keepAwake } from '../wakeLock'
 import type { GameMode, HintSetting } from './gameOptions'
 import type { DomItemRoot } from 'treeloom/dist/domItem/types'
 import type { Player } from '../types'
@@ -91,6 +92,8 @@ export const startNewGame = (
   stopGame(parent)
   setHintSetting(parent, hints)
   clearBody(parent)
+  // Until the menu comes back (startMenu.ts); a no-op on the server, which builds online games
+  keepAwake(true)
   // Local multiplayer: a player's ships show while they have their own board open on their turn (ownBoardReveal.ts)
   listenForOwnBoard(parent)
   // Robots only: one control above the boards shows every ship at once
