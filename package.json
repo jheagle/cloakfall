@@ -66,5 +66,10 @@
     "@parcel/watcher": false,
     "unrs-resolver": false,
     "esbuild": false
+  },
+  "overrides": {
+    "engine.io-client": {
+      "ws": "^8.23.1"
+    }
   }
 }
