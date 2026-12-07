@@ -254,6 +254,83 @@ describe('the Online Multiplayer tile and its lobby', () => {
     expect(byClass(doc, 'waiting-room-players').element.textContent).toContain('Alice (Host)')
   })
 
+  test('a player whose connection dropped shows as reconnecting until they take their seat back', async () => {
+    const host = rawPlayer()
+    const { roomCode } = await rawEmit(host, 'createRoom', { name: 'Alice', roomName: 'Pirate Battle' })
+    connectLobbySocket(baseUrl)
+    const doc = openMenu()
+    await joinRoomByCode(doc, roomCode, 'Bob')
+    await waitFor(() => byClass(doc, 'waiting-room').element.style.display !== 'none')
+    host.close()
+    await waitFor(() => byClass(doc, 'waiting-room-players').element.textContent.includes('Alice (Host) (reconnecting...)'))
+    expect(byClass(doc, 'waiting-room').element.style.display).not.toBe('none')
+  })
+
+  test('this page\'s own connection dropping and coming back keeps its seat and the waiting room', async () => {
+    const host = rawPlayer()
+    const { roomCode } = await rawEmit(host, 'createRoom', { name: 'Alice', roomName: 'Pirate Battle' })
+    const updates = []
+    host.on('roomUpdate', state => updates.push(state))
+    const socket = connectLobbySocket(baseUrl)
+    const doc = openMenu()
+    await joinRoomByCode(doc, roomCode, 'Bob')
+    await waitFor(() => updates.length > 0)
+    const seatId = updates[0].players[1].id
+    // Drop the transport only: socket.io reconnects by itself with a new socket id, as after a phone wakes up
+    const firstId = socket.id
+    socket.io.engine.close()
+    await waitFor(() => socket.connected && socket.id !== firstId)
+    await waitFor(() => updates.some(state => state.players[1]?.connected === false) && updates[updates.length - 1].players[1]?.connected === true)
+    expect(updates[updates.length - 1].players.map(player => [player.id, player.name])).toEqual([[updates[0].players[0].id, 'Alice'], [seatId, 'Bob']])
+    expect(byClass(doc, 'waiting-room').element.style.display).not.toBe('none')
+  })
+
+  test('after a reload, the room link takes the kept seat back instead of joining again', async () => {
+    const host = rawPlayer()
+    const { roomCode } = await rawEmit(host, 'createRoom', { name: 'Alice', roomName: 'Pirate Battle' })
+    const updates = []
+    host.on('roomUpdate', state => updates.push(state))
+    connectLobbySocket(baseUrl)
+    await joinRoomByCode(openMenu(), roomCode, 'Bob')
+    await waitFor(() => updates.length > 0)
+    const seatId = updates[0].players[1].id
+    // The reload: the page's socket goes (without leaving the room), the kept seat stays in storage
+    const stored = sessionStorage.getItem('cloakfall-seat')
+    connectLobbySocket().close()
+    disconnectLobbySocket()
+    sessionStorage.setItem('cloakfall-seat', stored)
+    connectLobbySocket(baseUrl)
+    const doc = openMenu()
+    showRemoteEntry(byClass(doc, 'main-menu'), roomCode)
+    await waitFor(() => byClass(doc, 'waiting-room').element.style.display !== 'none')
+    expect(byClass(doc, 'waiting-room-players').element.textContent).toContain('Bob')
+    const last = updates[updates.length - 1]
+    expect(last.players.map(player => [player.id, player.connected])).toEqual([[last.hostId, true], [seatId, true]])
+  })
+
+  test('a kept seat that is gone falls back to joining by the code', async () => {
+    const host = rawPlayer()
+    const { roomCode } = await rawEmit(host, 'createRoom', { name: 'Alice', roomName: 'Pirate Battle' })
+    sessionStorage.setItem('cloakfall-seat', JSON.stringify({ roomCode, seat: { id: 'old', token: 'gone-token-xxxxxxxxxxxxxx' } }))
+    connectLobbySocket(baseUrl)
+    const doc = openMenu()
+    showRemoteEntry(byClass(doc, 'main-menu'), roomCode)
+    await waitFor(() => byClass(doc, 'remote-join-confirm').element.style.display !== 'none')
+    expect(sessionStorage.getItem('cloakfall-seat')).toBeNull()
+  })
+
+  test('joining while a game is on says so: you are in the next one', async () => {
+    const host = rawPlayer()
+    const { roomCode } = await rawEmit(host, 'createRoom', { name: 'Alice', roomName: 'Pirate Battle' })
+    await rawEmit(rawPlayer(), 'joinRoom', { roomCode, name: 'Bob' })
+    await rawEmit(host, 'startGame', { hints: 'optional' })
+    connectLobbySocket(baseUrl)
+    const doc = openMenu()
+    await joinRoomByCode(doc, roomCode, 'Dee')
+    await waitFor(() => byClass(doc, 'waiting-room-status').element.textContent.includes('in progress'))
+    expect(byClass(doc, 'waiting-room-status').element.textContent).toMatch(/join the next one/)
+  })
+
   test('the host leaving closes the room, and the joiner is told and returned to the entry screen', async () => {
     const host = rawPlayer()
     const { roomCode } = await rawEmit(host, 'createRoom', { name: 'Alice', roomName: 'Pirate Battle' })
@@ -263,7 +340,8 @@ describe('the Online Multiplayer tile and its lobby', () => {
     await joinRoomByCode(doc, roomCode, 'Bob')
     await waitFor(() => byClass(doc, 'waiting-room').element.style.display !== 'none')
 
-    host.close()
+    // Leaving on purpose (a dropped connection would keep the host's seat for a while: see the reconnect tests)
+    await rawEmit(host, 'leaveRoom', {})
 
     await waitFor(() => byClass(doc, 'waiting-room').element.style.display === 'none')
     expect(byClass(doc, 'remote-entry').element.style.display).not.toBe('none')

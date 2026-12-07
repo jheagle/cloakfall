@@ -109,6 +109,7 @@ contain a player's name or anything typed, and each one counts every time it hap
 | `cloakfall-finish-solo-won` / `-lost` | single player: whether the human won |
 | `cloakfall-abandon-<mode>-<how>` | left before the end: `restart`, `quit`, `leave` (online) or `close` (tab closed, best effort) |
 | `cloakfall-online-host`, `cloakfall-online-join` | an online room created or joined |
+| `cloakfall-online-resume` | a reloaded page took its seat back (CLOA-16) |
 | `cloakfall-hint-checkbox-on` / `-off` | the hint checkbox switched (local games) |
 | `cloakfall-link-whats-new`, `cloakfall-link-server-status` | a menu link opened (any link with `data-track`) |
 | `cloakfall-error`, `cloakfall-error-promise` | an uncaught error (titled with file and line, at most 5 per page) |
@@ -117,7 +118,9 @@ contain a player's name or anything typed, and each one counts every time it hap
 
 The lobby server writes one JSON line per online event to its output (`server/usage.ts`), next to its start-up line:
 rooms created and joined, games started (humans, robots, hints, whether it was a restart), finished (minutes, turns)
-or stopped early (restart, back to the lobby, the host leaving, idle), players leaving, and rooms closing. Never a
+or stopped early (restart, back to the lobby, the host leaving, idle), players leaving, and rooms closing. A player whose
+connection drops keeps their seat for 10 minutes (`seatGraceMs`) to reconnect; they count as leaving only when they
+leave on purpose or that time runs out. Never a
 name, a room code or a network address. In Docker they're in the container's log, e.g.
 `docker logs <container> | grep '"usage"'`; a recreated container starts a new log. `GET /status` also has `totals`
 since the server started (rooms created, games started / finished / stopped, players who left mid-game).
@@ -249,6 +252,15 @@ the robot&#39;s thinking used to set; the robots-only pace setting, CLOA-9, will
 </dd>
 <dt><a href="#LOBBY_META_NAME">LOBBY_META_NAME</a></dt>
 <dd><p>The meta tag a page can name its lobby with: <meta name="cloakfall-lobby" content="https://lobby.example.com">.</p>
+</dd>
+<dt><a href="#seat">seat</a></dt>
+<dd><p>This page&#39;s seat in its room (CLOA-16): its id (how the room&#39;s state names this player) and the token that takes it
+back after the connection drops.</p>
+</dd>
+<dt><a href="#SEAT_STORAGE_KEY">SEAT_STORAGE_KEY</a></dt>
+<dd><p>Where the seat is kept so a reloaded page can take it back: sessionStorage, which survives a reload (or a phone
+bringing a discarded tab back) but not closing the tab, so a closed tab is a player who left (the seat is freed once
+seatGraceMs runs out). Never sent anywhere but to the lobby, and only by resumeSeat.</p>
 </dd>
 <dt><a href="#UNREACHABLE_ERROR">UNREACHABLE_ERROR</a></dt>
 <dd><p>What a lobby call resolves with when the server never answers (not running, unreachable, or too slow). Shown as
@@ -670,6 +682,11 @@ panel showing whose game it is, or fall back to the code-entry panel with the er
 not be found. The code-entry panel (with the code already filled in) shows immediately, before the lookup
 even resolves, so a direct link lands on something straight away rather than a blank wait.</p>
 </dd>
+<dt><a href="#takeSeatBack">takeSeatBack(menu, entry, roomCode)</a></dt>
+<dd><p>This page was in this room before it reloaded (a pull-to-refresh, a browser that dropped the tab): take its seat
+back with the kept token and show the waiting room (a game on, its first push follows and shows it). A seat that&#39;s
+gone falls back to joining the room by its code, as a shared link does.</p>
+</dd>
 <dt><a href="#showRemoteEntry">showRemoteEntry()</a></dt>
 <dd><p>Show the remote entry area in place of the game-type tiles - either the Host/Join choice (no code yet, the
 Online Multiplayer tile itself), or (a shared join link - see main.ts) straight to the Join confirm panel
@@ -683,10 +700,9 @@ room state.</p>
 <dd><p>Leave whatever room is open and show the game types again, clearing any status message - or, with a
 message (the room closed on its own), show it on the Host/Join choice panel instead of the tiles.</p>
 </dd>
-<dt><a href="#returnToWaitingRoom">returnToWaitingRoom(root, state)</a></dt>
-<dd><p>Leave the game on screen and show the room&#39;s waiting room again: the host ended the game for everyone, or restarted
-it (the new game&#39;s first push then arrives here, as for any game). The same steps as Play Again after a game
-(remotePlayAgainListener.ts).</p>
+<dt><a href="#seatLost">seatLost(root, message)</a></dt>
+<dd><p>This page lost its seat for good: it didn&#39;t come back in time, the room closed meanwhile, or another tab or device
+took it. Leave whatever is on screen (the game too) and show why on the Host/Join choice.</p>
 </dd>
 <dt><a href="#remoteListener">remoteListener(e, target)</a></dt>
 <dd><p>The Online Multiplayer tile, its Host/Join choice and forms, and the waiting room it leads to. Room/presence
@@ -1208,6 +1224,26 @@ one, it is port 3002 on the host the page was loaded from, so a phone that opene
 address (<a href="http://192.168.x.y:8080">http://192.168.x.y:8080</a>) reaches the laptop&#39;s lobby (npm run serve:lobby), not itself. Outside a page (Node,
 tests), or for a page opened from a file, it is localhost.</p>
 </dd>
+<dt><a href="#storedSeat">storedSeat()</a></dt>
+<dd><p>The seat a page kept for this room, if any (a reload takes it back: see resumeSeat).</p>
+</dd>
+<dt><a href="#keepSeat">keepSeat()</a></dt>
+<dd><p>Remember the seat a room answer gave this page (create, join, resume), or forget it (null).</p>
+</dd>
+<dt><a href="#getSeatId">getSeatId()</a></dt>
+<dd><p>This page&#39;s seat id in its room, once it has one: compare with RoomState&#39;s hostId to tell whether this page hosts.</p>
+</dd>
+<dt><a href="#afterReconnect">afterReconnect()</a></dt>
+<dd><p>What happens after the connection came back on its own and the seat was asked for again (see watchReconnects).</p>
+</dd>
+<dt><a href="#onReconnect">onReconnect()</a></dt>
+<dd><p>Be told when the dropped connection came back and the seat was taken back (the room&#39;s state) or is gone (an error:
+it waited too long, or the room closed). Replaces any previous listener.</p>
+</dd>
+<dt><a href="#watchReconnects">watchReconnects(connection)</a></dt>
+<dd><p>Take the seat back each time the connection comes back by itself (socket.io reconnects after a network blip or a
+phone waking up, with a new socket id). The first connect is skipped: nothing was lost yet.</p>
+</dd>
 <dt><a href="#connectLobbySocket">connectLobbySocket(url)</a></dt>
 <dd><p>The lobby socket, connecting on first use. A test can connect it to its own ephemeral server before triggering any
 UI action, by calling this directly with that server&#39;s URL - the UI&#39;s own calls below then reuse that connection.</p>
@@ -1223,7 +1259,20 @@ the screen on &quot;Looking up room...&quot; forever. A call that timed out is d
 sent later if the connection comes back.</p>
 </dd>
 <dt><a href="#disconnectLobbySocket">disconnectLobbySocket()</a></dt>
-<dd><p>Close the lobby socket and forget it, so the next connectLobbySocket call starts fresh.</p>
+<dd><p>Leave the room on purpose (its seat is freed at once, not kept for a comeback), close the lobby socket and forget
+it and the seat, so the next connectLobbySocket call starts fresh.</p>
+</dd>
+<dt><a href="#seated">seated()</a></dt>
+<dd><p>The answer to a call that seats this page (create, join, resume): its seat is kept, and the room&#39;s state passed on
+without it.</p>
+</dd>
+<dt><a href="#resumeSeat">resumeSeat()</a></dt>
+<dd><p>Take a seat back with its token (after a reload, or the connection dropping): the room&#39;s state, with <code>playing</code>
+true when its game is on (its first push follows), or an error when the seat is gone.</p>
+</dd>
+<dt><a href="#onSeatTaken">onSeatTaken()</a></dt>
+<dd><p>Be told if this seat was taken by another tab or device (it resumed with the same token); this connection is
+closed by the server. Replaces any previous listener.</p>
 </dd>
 <dt><a href="#createRoom">createRoom()</a></dt>
 <dd><p>Create a room as its host, resolving with the room&#39;s state once the server acknowledges it, or an error.</p>
@@ -1243,9 +1292,6 @@ would otherwise register a fresh listener each time, piling up duplicate renders
 <dt><a href="#onRoomClosed">onRoomClosed()</a></dt>
 <dd><p>Be told if the host leaves, closing the room for everyone still in it. Replaces any previous listener, for
 the same reason as onRoomUpdate above.</p>
-</dd>
-<dt><a href="#getSocketId">getSocketId()</a></dt>
-<dd><p>This connection&#39;s own socket id, once connected - used to tell whether this player is the room&#39;s host.</p>
 </dd>
 <dt><a href="#startGame">startGame()</a></dt>
 <dd><p>The host starts the game: every connected player becomes a human player, in the room&#39;s own join order, and
@@ -1722,6 +1768,21 @@ The lobby server's port (server/lobbyServer.ts).
 
 ## LOBBY\_META\_NAME
 The meta tag a page can name its lobby with: <meta name="cloakfall-lobby" content="https://lobby.example.com">.
+
+**Kind**: global variable  
+<a name="seat"></a>
+
+## seat
+This page's seat in its room (CLOA-16): its id (how the room's state names this player) and the token that takes it
+back after the connection drops.
+
+**Kind**: global variable  
+<a name="SEAT_STORAGE_KEY"></a>
+
+## SEAT\_STORAGE\_KEY
+Where the seat is kept so a reloaded page can take it back: sessionStorage, which survives a reload (or a phone
+bringing a discarded tab back) but not closing the tab, so a closed tab is a player who left (the seat is freed once
+seatGraceMs runs out). Never sent anywhere but to the lobby, and only by resumeSeat.
 
 **Kind**: global variable  
 <a name="UNREACHABLE_ERROR"></a>
@@ -2811,6 +2872,21 @@ not be found. The code-entry panel (with the code already filled in) shows immed
 even resolves, so a direct link lands on something straight away rather than a blank wait.
 
 **Kind**: global function  
+<a name="takeSeatBack"></a>
+
+## takeSeatBack(menu, entry, roomCode)
+This page was in this room before it reloaded (a pull-to-refresh, a browser that dropped the tab): take its seat
+back with the kept token and show the waiting room (a game on, its first push follows and shows it). A seat that's
+gone falls back to joining the room by its code, as a shared link does.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| menu | 
+| entry | 
+| roomCode | 
+
 <a name="showRemoteEntry"></a>
 
 ## showRemoteEntry()
@@ -2833,19 +2909,18 @@ Leave whatever room is open and show the game types again, clearing any status m
 message (the room closed on its own), show it on the Host/Join choice panel instead of the tiles.
 
 **Kind**: global function  
-<a name="returnToWaitingRoom"></a>
+<a name="seatLost"></a>
 
-## returnToWaitingRoom(root, state)
-Leave the game on screen and show the room's waiting room again: the host ended the game for everyone, or restarted
-it (the new game's first push then arrives here, as for any game). The same steps as Play Again after a game
-(remotePlayAgainListener.ts).
+## seatLost(root, message)
+This page lost its seat for good: it didn't come back in time, the room closed meanwhile, or another tab or device
+took it. Leave whatever is on screen (the game too) and show why on the Host/Join choice.
 
 **Kind**: global function  
 
 | Param |
 | --- |
 | root | 
-| state | 
+| message | 
 
 <a name="remoteListener"></a>
 
@@ -4239,6 +4314,49 @@ tests), or for a page opened from a file, it is localhost.
 | location | The page's location: the global one by default, null when there is none. |
 | configured | The lobby URL the page names: its meta tag's by default, null for none. |
 
+<a name="storedSeat"></a>
+
+## storedSeat()
+The seat a page kept for this room, if any (a reload takes it back: see resumeSeat).
+
+**Kind**: global function  
+<a name="keepSeat"></a>
+
+## keepSeat()
+Remember the seat a room answer gave this page (create, join, resume), or forget it (null).
+
+**Kind**: global function  
+<a name="getSeatId"></a>
+
+## getSeatId()
+This page's seat id in its room, once it has one: compare with RoomState's hostId to tell whether this page hosts.
+
+**Kind**: global function  
+<a name="afterReconnect"></a>
+
+## afterReconnect()
+What happens after the connection came back on its own and the seat was asked for again (see watchReconnects).
+
+**Kind**: global function  
+<a name="onReconnect"></a>
+
+## onReconnect()
+Be told when the dropped connection came back and the seat was taken back (the room's state) or is gone (an error:
+it waited too long, or the room closed). Replaces any previous listener.
+
+**Kind**: global function  
+<a name="watchReconnects"></a>
+
+## watchReconnects(connection)
+Take the seat back each time the connection comes back by itself (socket.io reconnects after a network blip or a
+phone waking up, with a new socket id). The first connect is skipped: nothing was lost yet.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| connection | 
+
 <a name="connectLobbySocket"></a>
 
 ## connectLobbySocket(url)
@@ -4281,7 +4399,29 @@ sent later if the connection comes back.
 <a name="disconnectLobbySocket"></a>
 
 ## disconnectLobbySocket()
-Close the lobby socket and forget it, so the next connectLobbySocket call starts fresh.
+Leave the room on purpose (its seat is freed at once, not kept for a comeback), close the lobby socket and forget
+it and the seat, so the next connectLobbySocket call starts fresh.
+
+**Kind**: global function  
+<a name="seated"></a>
+
+## seated()
+The answer to a call that seats this page (create, join, resume): its seat is kept, and the room's state passed on
+without it.
+
+**Kind**: global function  
+<a name="resumeSeat"></a>
+
+## resumeSeat()
+Take a seat back with its token (after a reload, or the connection dropping): the room's state, with `playing`
+true when its game is on (its first push follows), or an error when the seat is gone.
+
+**Kind**: global function  
+<a name="onSeatTaken"></a>
+
+## onSeatTaken()
+Be told if this seat was taken by another tab or device (it resumed with the same token); this connection is
+closed by the server. Replaces any previous listener.
 
 **Kind**: global function  
 <a name="createRoom"></a>
@@ -4316,12 +4456,6 @@ would otherwise register a fresh listener each time, piling up duplicate renders
 ## onRoomClosed()
 Be told if the host leaves, closing the room for everyone still in it. Replaces any previous listener, for
 the same reason as onRoomUpdate above.
-
-**Kind**: global function  
-<a name="getSocketId"></a>
-
-## getSocketId()
-This connection's own socket id, once connected - used to tell whether this player is the room's host.
 
 **Kind**: global function  
 <a name="startGame"></a>

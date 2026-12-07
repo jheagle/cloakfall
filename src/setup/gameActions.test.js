@@ -58,7 +58,7 @@ describe('the game menu\'s actions', () => {
 
   test('online: the host can Restart, Return to lobby or Leave; a guest can Leave', () => {
     const root = { forwardEvents: () => {} }
-    jest.spyOn(lobbySocket, 'getSocketId').mockReturnValue('me')
+    jest.spyOn(lobbySocket, 'getSeatId').mockReturnValue('me')
     jest.spyOn(remoteListener, 'getLastRoomState').mockReturnValue({ hostId: 'me' })
     // The host: Restart and Return to lobby for everyone, and Leave (which ends it for everyone)
     expect(gameActionsFor(root).map(action => action.id)).toEqual(['restart', 'lobby', 'leave'])
