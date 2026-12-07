@@ -31,7 +31,8 @@ describe('playerStats', () => {
     expect(stats.attributes['data-status']).toBe('87.46')
     expect(stats.attributes['data-turn']).toBe('attacker')
     expect(playerStats({ ...player, status: 40 }, 'WINNER', root).attributes['data-turn']).toBe('winner')
-    expect(playerStats({ ...player, status: 40 }, '40%', root).attributes['data-turn']).toBe('')
+    expect(playerStats({ ...player, status: 40 }, '40%', root).attributes['data-turn']).toBe('')    // The winner fired the last shot, so is still the attacker: it must still read as the winner (CLOA-38)
+    expect(playerStats({ ...player, status: 40, attacker: true }, 'WINNER', root).attributes['data-turn']).toBe('winner')
   })
 
   test('a player name is shown as text, never as markup (names come from other players online)', () => {

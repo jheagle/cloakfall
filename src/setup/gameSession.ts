@@ -22,6 +22,8 @@ export interface GameSession {
   /** Local games: whether a human's turn has a time limit, after which a random shot is fired for them (the game
    * menu's "Turn timer", setup/localTurnTimer.ts). Kept for the next games on the same page. */
   turnTimer: boolean
+  /** The generation whose game already ended (endGame.ts), so its final score is shown once; -1 for none. */
+  endedGeneration: number
   placement: PlacementSession | null
   /** Overrides how endGame.ts shows the final score, for a remote room's game - see gameplay.ts's startRoomGame.
    * null (the default) keeps local hot-seat's own finalScore screen and its Play Again/Change Settings/Main Menu
@@ -44,6 +46,7 @@ const defaultSession = (): GameSession => ({
   queue: siFunciona.queueTimeout(),
   generation: 0,
   turnTimer: false,
+  endedGeneration: -1,
   placement: null,
   onGameOver: null,
   onAttackerChanged: null

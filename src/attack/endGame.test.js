@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 
+import endGame from './endGame'
 import { useGameLifecycle, click, getPlayers, playToTheEnd, startGame, unhitShipCells, unhitWaterCells, settle, twoHumans } from '../../tests/helpers/game'
 
 useGameLifecycle()
@@ -26,6 +27,16 @@ describe('ending the game', () => {
     expect(one.status).toBe(100)
     expect(document.querySelectorAll('.final-scores')).toHaveLength(1)
     expect(document.querySelectorAll('.score-card')).toHaveLength(2)
+  })
+
+  test('the final scores show once, and nothing queued after the end changes the winner back (CLOA-38)', async () => {
+    const game = await twoHumans()
+    await winAsPlayerOne(game)
+    const [one] = game.players
+    endGame(one)
+    await settle(1000)
+    expect(document.querySelectorAll('.final-scores')).toHaveLength(1)
+    expect(one.playerStats.element.dataset.turn).toBe('winner')
   })
 
   test('the winner is marked and the final cards have each player\'s numbers', async () => {
