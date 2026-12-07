@@ -6,6 +6,36 @@ import type { DomItem } from 'treeloom/dist/domItem/types'
 const listener = (listenerFunc: string) => [{ listenerFunc, listenerArgs: {}, listenerOptions: false }]
 
 /**
+ * A name field for the online forms (CLOA-3): filled with a random or remembered name when its form opens
+ * (remoteListener.ts), all selected on focus so typing replaces it, with a dice button for another random name and a ×
+ * to clear it. maxlength is the lobby's own limit (server/validate.ts), so a name can't be too long.
+ * @param id
+ * @param label
+ * @param kind
+ * @param max
+ */
+const nameField = (id: string, label: string, kind: 'player' | 'lobby', max: number): object => ({
+  nodeName: 'div',
+  attributes: { className: 'form-group name-field' },
+  children: [
+    { nodeName: 'label', attributes: { for: id, innerText: label } },
+    {
+      nodeName: 'div',
+      attributes: { className: 'name-row' },
+      children: [
+        {
+          nodeName: 'input',
+          attributes: { id, name: id, type: 'text', required: '', maxlength: max, autocomplete: 'off', className: 'random-name', 'data-kind': kind },
+          eventListeners: { focus: listener('remoteListener') }
+        },
+        { nodeName: 'button', attributes: { className: 'name-dice', type: 'button', 'data-field': id, 'aria-label': `New random ${kind === 'lobby' ? 'lobby name' : 'name'}`, title: 'New random name', innerHTML: '&#127922;' }, eventListeners: { click: listener('remoteListener') } },
+        { nodeName: 'button', attributes: { className: 'name-clear', type: 'button', 'data-field': id, 'aria-label': `Clear ${label.toLowerCase()}`, title: 'Clear', innerHTML: '&times;' }, eventListeners: { click: listener('remoteListener') } }
+      ]
+    }
+  ]
+})
+
+/**
  * The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
  * game: how many humans and robots, the hint setting, and who goes first. Start in the lobby submits the form, as before.
  */
@@ -70,22 +100,8 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
               children: [
                 { nodeName: 'button', attributes: { className: 'remote-sub-back', type: 'button', innerHTML: 'Back' }, eventListeners: { click: listener('remoteListener') } },
                 { nodeName: 'h2', attributes: { className: 'lobby-title', innerHTML: 'Host a Game' } },
-                {
-                  nodeName: 'div',
-                  attributes: { className: 'form-group' },
-                  children: [
-                    { nodeName: 'label', attributes: { for: 'remote-room-name', innerText: 'Lobby Name' } },
-                    { nodeName: 'input', attributes: { id: 'remote-room-name', name: 'remote-room-name', type: 'text', required: '' } }
-                  ]
-                },
-                {
-                  nodeName: 'div',
-                  attributes: { className: 'form-group' },
-                  children: [
-                    { nodeName: 'label', attributes: { for: 'remote-host-name', innerText: 'Your Name' } },
-                    { nodeName: 'input', attributes: { id: 'remote-host-name', name: 'remote-host-name', type: 'text', required: '' } }
-                  ]
-                },
+                nameField('remote-room-name', 'Lobby Name', 'lobby', 40),
+                nameField('remote-host-name', 'Your Name', 'player', 24),
                 { nodeName: 'button', attributes: { className: 'remote-host-submit', type: 'button', innerHTML: 'Create' }, eventListeners: { click: listener('remoteListener') } },
                 { nodeName: 'div', attributes: { className: 'remote-host-status' } }
               ]
@@ -115,14 +131,7 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                 { nodeName: 'button', attributes: { className: 'remote-sub-back', type: 'button', innerHTML: 'Back' }, eventListeners: { click: listener('remoteListener') } },
                 { nodeName: 'h2', attributes: { className: 'lobby-title', innerHTML: 'Join a Game' } },
                 { nodeName: 'p', attributes: { className: 'remote-join-message' } },
-                {
-                  nodeName: 'div',
-                  attributes: { className: 'form-group' },
-                  children: [
-                    { nodeName: 'label', attributes: { for: 'remote-join-name', innerText: 'Your Name' } },
-                    { nodeName: 'input', attributes: { id: 'remote-join-name', name: 'remote-join-name', type: 'text', required: '' } }
-                  ]
-                },
+                nameField('remote-join-name', 'Your Name', 'player', 24),
                 { nodeName: 'button', attributes: { className: 'remote-join-submit', type: 'button', innerHTML: 'Join' }, eventListeners: { click: listener('remoteListener') } },
                 { nodeName: 'div', attributes: { className: 'remote-join-status' } }
               ]

@@ -9,6 +9,7 @@ import type { RoomState } from '../../server/lobbyServer'
 import { htmlEscape } from 'si-funciona'
 import { track } from '../track'
 import { keepAwake } from '../wakeLock'
+import { defaultPlayerName, randomLobbyName, randomPlayerName, rememberPlayerName } from './randomNames'
 
 /** The room's own last known state (its code, name, host, and players) - kept up to date by renderRoomState
  * below regardless of whether the waiting room is currently shown, so Play Again (see remotePlayAgainListener.ts)
@@ -24,10 +25,48 @@ let pendingJoinCode: string | null = null
 
 type RemoteSubPanel = 'remote-choice' | 'remote-host-form' | 'remote-code-entry' | 'remote-join-confirm'
 
-/** Show exactly one of remote-entry's own four sub-panels (see mainMenu.ts), hiding the other three. */
+/** Show exactly one of remote-entry's own four sub-panels (see mainMenu.ts), hiding the other three. Its empty name
+ * fields are filled first (CLOA-3), so the form can be sent as it is. */
 const showSubPanel = (entry: DomItem, which: RemoteSubPanel): void => {
   const panels: RemoteSubPanel[] = ['remote-choice', 'remote-host-form', 'remote-code-entry', 'remote-join-confirm']
+  const shown = treeloom.getChildrenByClass(which, entry)[0]
+  shown?.element?.querySelectorAll?.('input.random-name').forEach((input: Element) => fillName(input as HTMLInputElement))
   panels.forEach(panel => show(treeloom.getChildrenByClass(panel, entry)[0], panel === which))
+}
+
+/** A random name for a name field (mainMenu.ts's nameField): a lobby name, or a player name. */
+const randomNameFor = (input: HTMLInputElement): string => input.dataset.kind === 'lobby' ? randomLobbyName() : randomPlayerName()
+
+/** Fill an empty name field: the player's remembered name, or a random one. */
+const fillName = (input: HTMLInputElement): void => {
+  if (!input.value.trim()) {
+    input.value = input.dataset.kind === 'lobby' ? randomLobbyName() : defaultPlayerName()
+  }
+}
+
+/** The name fields' own controls (CLOA-3): select all on focus, so typing replaces the name; the dice for another
+ * random name; × to clear it. Whether the event was one of them. */
+const nameFieldControl = (e: Event): boolean => {
+  const target = e.target as HTMLElement
+  if (e.type === 'focus' && target instanceof HTMLInputElement) {
+    target.select()
+    return true
+  }
+  const field = target.dataset?.field
+  const input = field ? target.ownerDocument.getElementById(field) as HTMLInputElement | null : null
+  if (!input) {
+    return false
+  }
+  if (target.classList.contains('name-dice')) {
+    // No focus: on a phone that would open the keyboard for a name the player only wanted to re-roll
+    input.value = randomNameFor(input)
+  } else if (target.classList.contains('name-clear')) {
+    input.value = ''
+    input.focus()
+  } else {
+    return false
+  }
+  return true
 }
 
 /** Look up a room by code (without joining it - see lobbySocket.ts's peekRoom) and move to the Join confirm
@@ -204,6 +243,9 @@ export const enterWaitingRoom = (menu: DomItem, state: RoomState): void => {
  * @param target
  */
 const remoteListener = async (e: Event, target: DomItem): Promise<void> => {
+  if (nameFieldControl(e)) {
+    return
+  }
   const className = (e.target as HTMLElement).className
   const menu = treeloom.getChildrenByClass('main-menu', treeloom.getTopParentItem(target).body)[0]
   const entry = treeloom.getChildrenByClass('remote-entry', menu)[0]
@@ -255,6 +297,7 @@ const remoteListener = async (e: Event, target: DomItem): Promise<void> => {
       update(treeloom.getChildrenByClass('remote-host-status', entry)[0], { innerHTML: result.error })
       return
     }
+    rememberPlayerName(name)
     track('online-host', 'Online: room created')
     enterWaitingRoom(menu, result)
     return
@@ -274,6 +317,7 @@ const remoteListener = async (e: Event, target: DomItem): Promise<void> => {
       return
     }
     pendingJoinCode = null
+    rememberPlayerName(name)
     track('online-join', 'Online: joined a room')
     enterWaitingRoom(menu, result)
     return

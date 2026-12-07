@@ -230,6 +230,9 @@ can show it again for everyone once a game ends, without a fresh server round tr
 <dd><p>The room code a successful peek (see peekAndConfirm) found - remembered so the Join confirm panel&#39;s own
 submit can join it without needing its own room-code field.</p>
 </dd>
+<dt><a href="#NAME_KEY">NAME_KEY</a></dt>
+<dd><p>The localStorage key that remembers the player&#39;s own name on this device.</p>
+</dd>
 <dt><a href="#playerColours">playerColours</a></dt>
 <dd><p>The colour each player is identified by, in the order they are created. They are bright enough to read on the dark
 background, and distinct from one another.</p>
@@ -680,7 +683,18 @@ to the order.</p>
 <dd><p>The current room&#39;s own last known state, if this connection has ever been in one.</p>
 </dd>
 <dt><a href="#showSubPanel">showSubPanel()</a></dt>
-<dd><p>Show exactly one of remote-entry&#39;s own four sub-panels (see mainMenu.ts), hiding the other three.</p>
+<dd><p>Show exactly one of remote-entry&#39;s own four sub-panels (see mainMenu.ts), hiding the other three. Its empty name
+fields are filled first (CLOA-3), so the form can be sent as it is.</p>
+</dd>
+<dt><a href="#randomNameFor">randomNameFor()</a></dt>
+<dd><p>A random name for a name field (mainMenu.ts&#39;s nameField): a lobby name, or a player name.</p>
+</dd>
+<dt><a href="#fillName">fillName()</a></dt>
+<dd><p>Fill an empty name field: the player&#39;s remembered name, or a random one.</p>
+</dd>
+<dt><a href="#nameFieldControl">nameFieldControl()</a></dt>
+<dd><p>The name fields&#39; own controls (CLOA-3): select all on focus, so typing replaces the name; the dice for another
+random name; × to clear it. Whether the event was one of them.</p>
 </dd>
 <dt><a href="#peekAndConfirm">peekAndConfirm()</a></dt>
 <dd><p>Look up a room by code (without joining it - see lobbySocket.ts&#39;s peekRoom) and move to the Join confirm
@@ -730,6 +744,21 @@ meant to actually run (see server/gameplay.ts&#39;s buildIsolatedRoot).</p>
 <dd><p>Leave the online game this page is in and go back to the main menu (see remoteLeaveListener). Also the game menu&#39;s
 Leave game (setup/gameActions.ts), mid-game included: the server takes a player who disconnects out of the room
 (their turns then time out to random shots), and closes the room for everyone when the host does.</p>
+</dd>
+<dt><a href="#randomPlayerName">randomPlayerName()</a></dt>
+<dd><p>A random player name, like &quot;Silent Comet&quot; (at most 19 characters, inside the lobby&#39;s 24).</p>
+</dd>
+<dt><a href="#randomLobbyName">randomLobbyName()</a></dt>
+<dd><p>A random lobby name, like &quot;Nebula Lounge&quot; (at most 18 characters, inside the lobby&#39;s 40).</p>
+</dd>
+<dt><a href="#storage">storage()</a></dt>
+<dd><p>The page&#39;s localStorage, or null where there is none (or reading it throws).</p>
+</dd>
+<dt><a href="#defaultPlayerName">defaultPlayerName()</a></dt>
+<dd><p>The player&#39;s remembered name, or a random one.</p>
+</dd>
+<dt><a href="#rememberPlayerName">rememberPlayerName()</a></dt>
+<dd><p>Remember the name the player used (after a room took it).</p>
 </dd>
 <dt><a href="#presetListener">presetListener(e, target)</a></dt>
 <dd><p>The game types on the entry screen. Each reveals the lobby for that type (see showLobby). Back hides the lobby
@@ -1024,10 +1053,16 @@ Not used by the game&#39;s robot yet: it is kept for game styles where the chanc
 <dt><a href="#clearChildren">clearChildren()</a></dt>
 <dd><p>Remove every one of a parent&#39;s children - the same pattern startNewGame&#39;s clearBody uses locally.</p>
 </dd>
+<dt><a href="#localDeadline">localDeadline()</a></dt>
+<dd><p>A server deadline moved onto this device&#39;s clock: the time left when the push was sent, from now. The server stamps
+each push with its own clock (data-server-now), so a device clock that is off by N s no longer shows N s too many or
+too few (CLOA-19). The push&#39;s travel time (usually well under a second) is not taken off. Without a stamp (an older
+server), the deadline is used as it is.</p>
+</dd>
 <dt><a href="#deadlineOf">deadlineOf()</a></dt>
 <dd><p>Whichever deadline a pushed body actually carries right now, placement or turn - an empty string (the
 lingering, no-longer-relevant state left behind once that phase ends) is falsy, same as it being absent
-altogether, so both read the same way here.</p>
+altogether, so both read the same way here. On this device&#39;s clock (localDeadline).</p>
 </dd>
 <dt><a href="#isGameOver">isGameOver()</a></dt>
 <dd><p>Whether a pushed body is the final-score screen (see remoteFinalScore.ts) - the one point in a remote
@@ -1403,6 +1438,11 @@ button offering the same trip would be redundant.</p>
 <dd><p>The panel shown during the placement phase: a message for whoever is placing, and their buttons. Each button has one
 class name, which is how the layer finds it and how one listener tells them apart (see placementListener).</p>
 </dd>
+<dt><a href="#nameField">nameField(id, label, kind, max)</a></dt>
+<dd><p>A name field for the online forms (CLOA-3): filled with a random or remembered name when its form opens
+(remoteListener.ts), all selected on focus so typing replaces it, with a dice button for another random name and a ×
+to clear it. maxlength is the lobby&#39;s own limit (server/validate.ts), so a name can&#39;t be too long.</p>
+</dd>
 <dt><a href="#mainMenu">mainMenu()</a></dt>
 <dd><p>The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
 game: how many humans and robots, the hint setting, and who goes first. Start in the lobby submits the form, as before.</p>
@@ -1712,6 +1752,12 @@ can show it again for everyone once a game ends, without a fresh server round tr
 ## pendingJoinCode
 The room code a successful peek (see peekAndConfirm) found - remembered so the Join confirm panel's own
 submit can join it without needing its own room-code field.
+
+**Kind**: global variable  
+<a name="NAME_KEY"></a>
+
+## NAME\_KEY
+The localStorage key that remembers the player's own name on this device.
 
 **Kind**: global variable  
 <a name="playerColours"></a>
@@ -2866,7 +2912,27 @@ The current room's own last known state, if this connection has ever been in one
 <a name="showSubPanel"></a>
 
 ## showSubPanel()
-Show exactly one of remote-entry's own four sub-panels (see mainMenu.ts), hiding the other three.
+Show exactly one of remote-entry's own four sub-panels (see mainMenu.ts), hiding the other three. Its empty name
+fields are filled first (CLOA-3), so the form can be sent as it is.
+
+**Kind**: global function  
+<a name="randomNameFor"></a>
+
+## randomNameFor()
+A random name for a name field (mainMenu.ts's nameField): a lobby name, or a player name.
+
+**Kind**: global function  
+<a name="fillName"></a>
+
+## fillName()
+Fill an empty name field: the player's remembered name, or a random one.
+
+**Kind**: global function  
+<a name="nameFieldControl"></a>
+
+## nameFieldControl()
+The name fields' own controls (CLOA-3): select all on focus, so typing replaces the name; the dice for another
+random name; × to clear it. Whether the event was one of them.
 
 **Kind**: global function  
 <a name="peekAndConfirm"></a>
@@ -2976,6 +3042,36 @@ Leave game (setup/gameActions.ts), mid-game included: the server takes a player 
 | --- |
 | root | 
 
+<a name="randomPlayerName"></a>
+
+## randomPlayerName()
+A random player name, like "Silent Comet" (at most 19 characters, inside the lobby's 24).
+
+**Kind**: global function  
+<a name="randomLobbyName"></a>
+
+## randomLobbyName()
+A random lobby name, like "Nebula Lounge" (at most 18 characters, inside the lobby's 40).
+
+**Kind**: global function  
+<a name="storage"></a>
+
+## storage()
+The page's localStorage, or null where there is none (or reading it throws).
+
+**Kind**: global function  
+<a name="defaultPlayerName"></a>
+
+## defaultPlayerName()
+The player's remembered name, or a random one.
+
+**Kind**: global function  
+<a name="rememberPlayerName"></a>
+
+## rememberPlayerName()
+Remember the name the player used (after a room took it).
+
+**Kind**: global function  
 <a name="presetListener"></a>
 
 ## presetListener(e, target)
@@ -3900,12 +3996,21 @@ Main AI logic for computer to attack, selects a target then performs attack func
 Remove every one of a parent's children - the same pattern startNewGame's clearBody uses locally.
 
 **Kind**: global function  
+<a name="localDeadline"></a>
+
+## localDeadline()
+A server deadline moved onto this device's clock: the time left when the push was sent, from now. The server stamps
+each push with its own clock (data-server-now), so a device clock that is off by N s no longer shows N s too many or
+too few (CLOA-19). The push's travel time (usually well under a second) is not taken off. Without a stamp (an older
+server), the deadline is used as it is.
+
+**Kind**: global function  
 <a name="deadlineOf"></a>
 
 ## deadlineOf()
 Whichever deadline a pushed body actually carries right now, placement or turn - an empty string (the
 lingering, no-longer-relevant state left behind once that phase ends) is falsy, same as it being absent
-altogether, so both read the same way here.
+altogether, so both read the same way here. On this device's clock (localDeadline).
 
 **Kind**: global function  
 <a name="isGameOver"></a>
@@ -4696,6 +4801,22 @@ class name, which is how the layer finds it and how one listener tells them apar
 | Param |
 | --- |
 | message | 
+
+<a name="nameField"></a>
+
+## nameField(id, label, kind, max)
+A name field for the online forms (CLOA-3): filled with a random or remembered name when its form opens
+(remoteListener.ts), all selected on focus so typing replaces it, with a dice button for another random name and a ×
+to clear it. maxlength is the lobby's own limit (server/validate.ts), so a name can't be too long.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| id | 
+| label | 
+| kind | 
+| max | 
 
 <a name="mainMenu"></a>
 
