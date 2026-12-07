@@ -310,8 +310,18 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
         })
       }
       room.lastActivity = Date.now()
-      io.to(seatChannel(seatId)).emit('gameUpdate', forTransport(redactedBody))
+      io.to(seatChannel(seatId)).emit('gameUpdate', withServerNow(forTransport(redactedBody)))
     })
+  }
+
+  /**
+   * Stamp a push with the server's clock, so a page can count down by the time left rather than its own clock
+   * (CLOA-19: a device clock off by N s showed N s too many or too few). See remoteGame.ts's deadlineOf.
+   */
+  function withServerNow (body: object): object {
+    const stamped = body as { attributes?: Record<string, unknown> }
+    stamped.attributes = { ...stamped.attributes, 'data-server-now': String(Date.now()) }
+    return stamped
   }
 
   const closeRoom = (roomCode: string, reason: 'host-left' | 'idle'): void => {
