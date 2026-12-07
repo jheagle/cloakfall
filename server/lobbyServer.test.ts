@@ -394,6 +394,20 @@ describe('the lobby server', () => {
       expect(await emit(await connected(), 'resumeSeat', { token: 'x'.repeat(24) })).toEqual({ error: 'That seat is no longer held' })
     })
 
+    test('someone joining mid-game waits for the next one: told a game is on, then in the restarted game', async () => {
+      const { host, hosted } = await setUp()
+      const firstView = new Promise(resolve => host.once('gameUpdate', resolve))
+      await emit(host, 'startGame', { hints: 'optional' })
+      await firstView
+      const late = await connected()
+      const joined = await emit<Joined>(late, 'joinRoom', { roomCode: hosted.roomCode, name: 'Dee' })
+      expect(joined.gameInProgress).toBe(true)
+      const lateView = new Promise<any>(resolve => late.once('gameUpdate', resolve))
+      expect(await emit(host, 'hostGameAction', { action: 'restart' })).toEqual({ ok: true })
+      const boards = (await lateView).children.find((child: any) => child.attributes?.className === 'boards').children
+      expect(boards.map((board: any) => board.name)).toEqual(['Dee'])
+    })
+
     test('leaving on purpose frees the seat at once, even with a grace period', async () => {
       await restartWith(GRACE)
       const { host, joiner, joined } = await setUp()

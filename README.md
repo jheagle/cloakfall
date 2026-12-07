@@ -258,8 +258,9 @@ the robot&#39;s thinking used to set; the robots-only pace setting, CLOA-9, will
 back after the connection drops.</p>
 </dd>
 <dt><a href="#SEAT_STORAGE_KEY">SEAT_STORAGE_KEY</a></dt>
-<dd><p>Where the seat is kept so a reloaded page can take it back (localStorage: survives a reload or the browser closing,
-never sent anywhere but to the lobby, and only by resumeSeat).</p>
+<dd><p>Where the seat is kept so a reloaded page can take it back: sessionStorage, which survives a reload (or a phone
+bringing a discarded tab back) but not closing the tab, so a closed tab is a player who left (the seat is freed once
+seatGraceMs runs out). Never sent anywhere but to the lobby, and only by resumeSeat.</p>
 </dd>
 <dt><a href="#UNREACHABLE_ERROR">UNREACHABLE_ERROR</a></dt>
 <dd><p>What a lobby call resolves with when the server never answers (not running, unreachable, or too slow). Shown as
@@ -1779,8 +1780,9 @@ back after the connection drops.
 <a name="SEAT_STORAGE_KEY"></a>
 
 ## SEAT\_STORAGE\_KEY
-Where the seat is kept so a reloaded page can take it back (localStorage: survives a reload or the browser closing,
-never sent anywhere but to the lobby, and only by resumeSeat).
+Where the seat is kept so a reloaded page can take it back: sessionStorage, which survives a reload (or a phone
+bringing a discarded tab back) but not closing the tab, so a closed tab is a player who left (the seat is freed once
+seatGraceMs runs out). Never sent anywhere but to the lobby, and only by resumeSeat.
 
 **Kind**: global variable  
 <a name="UNREACHABLE_ERROR"></a>

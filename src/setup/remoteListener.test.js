@@ -295,10 +295,10 @@ describe('the Online Multiplayer tile and its lobby', () => {
     await waitFor(() => updates.length > 0)
     const seatId = updates[0].players[1].id
     // The reload: the page's socket goes (without leaving the room), the kept seat stays in storage
-    const stored = localStorage.getItem('cloakfall-seat')
+    const stored = sessionStorage.getItem('cloakfall-seat')
     connectLobbySocket().close()
     disconnectLobbySocket()
-    localStorage.setItem('cloakfall-seat', stored)
+    sessionStorage.setItem('cloakfall-seat', stored)
     connectLobbySocket(baseUrl)
     const doc = openMenu()
     showRemoteEntry(byClass(doc, 'main-menu'), roomCode)
@@ -311,12 +311,24 @@ describe('the Online Multiplayer tile and its lobby', () => {
   test('a kept seat that is gone falls back to joining by the code', async () => {
     const host = rawPlayer()
     const { roomCode } = await rawEmit(host, 'createRoom', { name: 'Alice', roomName: 'Pirate Battle' })
-    localStorage.setItem('cloakfall-seat', JSON.stringify({ roomCode, seat: { id: 'old', token: 'gone-token-xxxxxxxxxxxxxx' } }))
+    sessionStorage.setItem('cloakfall-seat', JSON.stringify({ roomCode, seat: { id: 'old', token: 'gone-token-xxxxxxxxxxxxxx' } }))
     connectLobbySocket(baseUrl)
     const doc = openMenu()
     showRemoteEntry(byClass(doc, 'main-menu'), roomCode)
     await waitFor(() => byClass(doc, 'remote-join-confirm').element.style.display !== 'none')
-    expect(localStorage.getItem('cloakfall-seat')).toBeNull()
+    expect(sessionStorage.getItem('cloakfall-seat')).toBeNull()
+  })
+
+  test('joining while a game is on says so: you are in the next one', async () => {
+    const host = rawPlayer()
+    const { roomCode } = await rawEmit(host, 'createRoom', { name: 'Alice', roomName: 'Pirate Battle' })
+    await rawEmit(rawPlayer(), 'joinRoom', { roomCode, name: 'Bob' })
+    await rawEmit(host, 'startGame', { hints: 'optional' })
+    connectLobbySocket(baseUrl)
+    const doc = openMenu()
+    await joinRoomByCode(doc, roomCode, 'Dee')
+    await waitFor(() => byClass(doc, 'waiting-room-status').element.textContent.includes('in progress'))
+    expect(byClass(doc, 'waiting-room-status').element.textContent).toMatch(/join the next one/)
   })
 
   test('the host leaving closes the room, and the joiner is told and returned to the entry screen', async () => {

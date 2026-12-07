@@ -60,6 +60,8 @@ export interface RoomState {
   hostId: string
   players: RoomPlayer[]
   maxRobots: number
+  /** A game is on: a player who joins now waits in the waiting room and is in the next one (a restart, or Play Again). */
+  gameInProgress: boolean
 }
 
 /** A seat's connection: its token, the socket holding it now (null while its player is away), and the timer that
@@ -117,7 +119,8 @@ const roomState = (rooms: Map<string, Room>, roomCode: string): RoomState => {
     roomName: room.roomName,
     hostId: room.hostId,
     players: [...room.players].map(([id, name]) => ({ id, name, connected: room.seats.get(id)?.socketId != null })),
-    maxRobots: Math.max(0, MAX_PLAYERS - room.players.size)
+    maxRobots: Math.max(0, MAX_PLAYERS - room.players.size),
+    gameInProgress: Boolean(room.game && !isRoomGameOver(room.game))
   }
 }
 

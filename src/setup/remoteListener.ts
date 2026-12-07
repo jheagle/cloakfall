@@ -102,6 +102,10 @@ const renderRoomState = (menu: DomItem, state: RoomState): void => {
   update(treeloom.getChildrenByClass('waiting-room-name', menu)[0], { innerHTML: `Lobby: ${htmlEscape(state.roomName)}` })
   update(treeloom.getChildrenByClass('waiting-room-code', menu)[0], { innerHTML: `Room Code: ${state.roomCode}` })
   show(treeloom.getChildrenByClass('waiting-room-host-controls', menu)[0], state.hostId === getSeatId())
+  // Joined while a game is on: say so, rather than a waiting room that looks stuck (the next game includes them)
+  update(treeloom.getChildrenByClass('waiting-room-status', menu)[0], {
+    innerHTML: state.gameInProgress ? 'A game is in progress. You\'ll join the next one when the host starts it.' : ''
+  })
   // Robots only ever fill whatever seats the room's own connected players haven't - this shrinks/grows as
   // players join or leave, so it's kept in sync here rather than set once. The server validates this again
   // either way (see lobbyServer.ts's startGame handler) - this is just so the host isn't offered a number

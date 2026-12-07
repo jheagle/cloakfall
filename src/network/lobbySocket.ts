@@ -51,8 +51,9 @@ let socket: Socket | null = null
  * back after the connection drops. */
 let seat: SeatPass | null = null
 
-/** Where the seat is kept so a reloaded page can take it back (localStorage: survives a reload or the browser closing,
- * never sent anywhere but to the lobby, and only by resumeSeat). */
+/** Where the seat is kept so a reloaded page can take it back: sessionStorage, which survives a reload (or a phone
+ * bringing a discarded tab back) but not closing the tab, so a closed tab is a player who left (the seat is freed once
+ * seatGraceMs runs out). Never sent anywhere but to the lobby, and only by resumeSeat. */
 export const SEAT_STORAGE_KEY = 'cloakfall-seat'
 
 /** A seat kept in storage: the room it is in, and its pass. */
@@ -63,7 +64,7 @@ export interface StoredSeat {
 
 const storage = (): Storage | null => {
   try {
-    return globalThis.localStorage ?? null
+    return globalThis.sessionStorage ?? null
   } catch {
     // Storage can be blocked (privacy settings); reconnecting then only works while the page stays open
     return null
