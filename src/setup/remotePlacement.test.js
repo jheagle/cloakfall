@@ -17,6 +17,7 @@ import {
   isRemoteSessionActive,
   readyRemotePlayer,
   randomiseRemoteShips,
+  clearRemoteShips,
   startRemotePlacement,
   chooseOrderRandom,
   beginOrderSet
@@ -79,6 +80,30 @@ describe('remote placement: simultaneous, independent per player', () => {
     randomiseRemoteShips(players[0])
     expect(players[0].shipFleet).toHaveLength(5)
     expect(players[1].shipFleet).toHaveLength(0)
+  })
+})
+
+describe('remote placement: moving ships (CLOA-23)', () => {
+  test('tapping a placed ship picks it up, and it can go somewhere else', () => {
+    const { players } = setUp(2)
+    placeFullFleet(players[0])
+    handleRemoteBoardClick(tile(players[0], 0, 4), players[0].board)
+    expect(players[0].shipFleet).toHaveLength(4)
+    expect(message(players[0])).toContain('Picked up your Scout')
+    expect(button(players[0], 'remote-placement-ready').attributes.disabled).toBe(true)
+    place(players[0], [9, 8], [9, 9])
+    expect(players[0].shipFleet).toHaveLength(5)
+    expect(button(players[0], 'remote-placement-ready').attributes.disabled).toBe(false)
+  })
+
+  test('Clear empties this player\'s board only', () => {
+    const { players } = setUp(2)
+    randomiseRemoteShips(players[0])
+    randomiseRemoteShips(players[1])
+    clearRemoteShips(players[0])
+    expect(players[0].shipFleet).toHaveLength(0)
+    expect(players[1].shipFleet).toHaveLength(5)
+    expect(message(players[0])).toContain('Mothership')
   })
 })
 

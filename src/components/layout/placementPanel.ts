@@ -29,8 +29,10 @@ const placementPanel = (message: string = ''): DomItemConfig => ({
     },
     ...[
       { action: 'placement-continue', label: 'Continue' },
-      { action: 'placement-randomise', label: 'Randomise' },
       { action: 'placement-done', label: 'Done' },
+      // Placing by hand comes first (CLOA-23): Randomise and Clear are the secondary choices
+      { action: 'placement-randomise', label: 'Randomise' },
+      { action: 'placement-clear', label: 'Clear' },
       { action: 'begin-random', label: 'Random' },
       { action: 'begin-order', label: 'Set order' }
     ].map(({ action, label }) => ({

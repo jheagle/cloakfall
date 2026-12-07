@@ -589,7 +589,7 @@ remoteGame.ts&#39;s enterRemoteGame) - the server&#39;s own copy of this listene
 meant to actually run.</p>
 </dd>
 <dt><a href="#remotePlacementListener">remotePlacementListener(e, target)</a></dt>
-<dd><p>The remote placement/ordering panels&#39; own buttons - each player&#39;s Randomise/Ready, and the host-only Random/
+<dd><p>The remote placement/ordering panels&#39; own buttons - each player&#39;s Randomise/Clear/Ready, and the host-only Random/
 Set order. Told apart by class name, same pattern as local placement&#39;s own placementListener.</p>
 </dd>
 <dt><a href="#isRemoteSessionActive">isRemoteSessionActive()</a></dt>
@@ -663,6 +663,9 @@ to the order.</p>
 </dd>
 <dt><a href="#randomiseRemoteShips">randomiseRemoteShips()</a></dt>
 <dd><p>The Randomise button: re-rolls just this player&#39;s own remaining fleet, same as local placement&#39;s own version.</p>
+</dd>
+<dt><a href="#clearRemoteShips">clearRemoteShips()</a></dt>
+<dd><p>The Clear button: takes every ship off this player&#39;s board, to place them all again (CLOA-23).</p>
 </dd>
 <dt><a href="#beginOrderSet">beginOrderSet()</a></dt>
 <dd><p>The Set order button: from here, clicking each player&#39;s board in turn (see pickOrderPlayer) sets the order.</p>
@@ -773,7 +776,7 @@ setting. Only the settings carry over, not the fleets or the board state - a new
 for multiplayer same as the first time.</p>
 </dd>
 <dt><a href="#placementListener">placementListener(e, target)</a></dt>
-<dd><p>The placement buttons: Continue (after the handoff), Randomise, Done, Random and Set order, and each player&#39;s name
+<dd><p>The placement buttons: Continue (after the handoff), Randomise, Clear, Done, Random and Set order, and each player&#39;s name
 on the turn-order screen (orderPicks.ts, local and online alike). They are told apart by class name.</p>
 </dd>
 <dt><a href="#nameInput">nameInput()</a></dt>
@@ -802,6 +805,10 @@ the panel. A hidden focused button leaves focus nowhere (WebKit then ignores Tab
 <dt><a href="#showAll">showAll()</a></dt>
 <dd><p>Show every board, so the players can see and click each other&#39;s.</p>
 </dd>
+<dt><a href="#placingMessage">placingMessage(next, anyPlaced)</a></dt>
+<dd><p>What to do next while placing (CLOA-23): placing by hand comes first, Randomise is the shortcut, and a placed ship can
+be picked up to move or turn it. Shared with online placement (remotePlacement.ts).</p>
+</dd>
 <dt><a href="#continueTurn">continueTurn(item)</a></dt>
 <dd><p>Continue: from a handoff it starts that player&#39;s placement; from the ready screen it starts the round.</p>
 </dd>
@@ -819,6 +826,9 @@ invalid second click is refused and the start is forgotten). While the order is 
 </dd>
 <dt><a href="#randomise">randomise(item)</a></dt>
 <dd><p>Clear the current player&#39;s board, then place their whole fleet at random.</p>
+</dd>
+<dt><a href="#clearShips">clearShips(item)</a></dt>
+<dd><p>Clear: take every ship off the current player&#39;s board, to place them all again (CLOA-23).</p>
 </dd>
 <dt><a href="#hideShips">hideShips(player)</a></dt>
 <dd><p>Hide a player&#39;s ships again: during placement they are shaded so the player can see them, and in play they must not be.</p>
@@ -865,6 +875,13 @@ cells, inside the board, and not touching a ship which is already there.</p>
 </dd>
 <dt><a href="#placeShip">placeShip(board, shipInfo, start, end, view)</a></dt>
 <dd><p>Place a ship from the player&#39;s chosen start and end points, if the placement is valid. Returns false if it is not.</p>
+</dd>
+<dt><a href="#clearBoard">clearBoard(board)</a></dt>
+<dd><p>Take every ship off a board, leaving the cells as water (Clear, and Randomise before it places a new fleet).</p>
+</dd>
+<dt><a href="#liftShip">liftShip(fleet, board, point)</a></dt>
+<dd><p>Pick a placed ship up again (CLOA-23): the ship with a part on this point leaves the fleet and the board, and its
+spec comes back so it can be placed again, moved or turned. Null when no ship is there.</p>
 </dd>
 <dt><a href="#revealOwnShips">revealOwnShips(players, open)</a></dt>
 <dd><p>Local multiplayer (hot-seat) only: a player&#39;s ships stay hidden in play, since others share the screen, but show on
@@ -2723,7 +2740,7 @@ meant to actually run.
 <a name="remotePlacementListener"></a>
 
 ## remotePlacementListener(e, target)
-The remote placement/ordering panels' own buttons - each player's Randomise/Ready, and the host-only Random/
+The remote placement/ordering panels' own buttons - each player's Randomise/Clear/Ready, and the host-only Random/
 Set order. Told apart by class name, same pattern as local placement's own placementListener.
 
 **Kind**: global function  
@@ -2871,6 +2888,12 @@ The Ready button: locks a player's own fleet in once nothing is left pending.
 
 ## randomiseRemoteShips()
 The Randomise button: re-rolls just this player's own remaining fleet, same as local placement's own version.
+
+**Kind**: global function  
+<a name="clearRemoteShips"></a>
+
+## clearRemoteShips()
+The Clear button: takes every ship off this player's board, to place them all again (CLOA-23).
 
 **Kind**: global function  
 <a name="beginOrderSet"></a>
@@ -3113,7 +3136,7 @@ for multiplayer same as the first time.
 <a name="placementListener"></a>
 
 ## placementListener(e, target)
-The placement buttons: Continue (after the handoff), Randomise, Done, Random and Set order, and each player's name
+The placement buttons: Continue (after the handoff), Randomise, Clear, Done, Random and Set order, and each player's name
 on the turn-order screen (orderPicks.ts, local and online alike). They are told apart by class name.
 
 **Kind**: global function  
@@ -3203,6 +3226,19 @@ Show only this player's board, or with null hide every board.
 Show every board, so the players can see and click each other's.
 
 **Kind**: global function  
+<a name="placingMessage"></a>
+
+## placingMessage(next, anyPlaced)
+What to do next while placing (CLOA-23): placing by hand comes first, Randomise is the shortcut, and a placed ship can
+be picked up to move or turn it. Shared with online placement (remotePlacement.ts).
+
+**Kind**: global function  
+
+| Param | Description |
+| --- | --- |
+| next | the next ship to place, if any |
+| anyPlaced | whether a ship is already on the board |
+
 <a name="continueTurn"></a>
 
 ## continueTurn(item)
@@ -3259,6 +3295,17 @@ invalid second click is refused and the start is forgotten). While the order is 
 
 ## randomise(item)
 Clear the current player's board, then place their whole fleet at random.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| item | 
+
+<a name="clearShips"></a>
+
+## clearShips(item)
+Clear: take every ship off the current player's board, to place them all again (CLOA-23).
 
 **Kind**: global function  
 
@@ -3434,6 +3481,31 @@ Place a ship from the player's chosen start and end points, if the placement is 
 | start |  | 
 | end |  | 
 | view | <code>true</code> | 
+
+<a name="clearBoard"></a>
+
+## clearBoard(board)
+Take every ship off a board, leaving the cells as water (Clear, and Randomise before it places a new fleet).
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| board | 
+
+<a name="liftShip"></a>
+
+## liftShip(fleet, board, point)
+Pick a placed ship up again (CLOA-23): the ship with a part on this point leaves the fleet and the board, and its
+spec comes back so it can be placed again, moved or turned. Null when no ship is there.
+
+**Kind**: global function  
+
+| Param | Description |
+| --- | --- |
+| fleet | the player's ships, changed in place |
+| board |  |
+| point |  |
 
 <a name="revealOwnShips"></a>
 

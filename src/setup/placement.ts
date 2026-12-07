@@ -8,7 +8,7 @@ import placementPanel from '../components/layout/placementPanel'
 import { getSession } from './gameSession'
 import queueTimeout from '../queue'
 import updatePlayerStats from '../attack/updatePlayerStats'
-import { isValidPlacement, placeShip } from './placeShip'
+import { clearBoard, isValidPlacement, liftShip, placeShip } from './placeShip'
 import checkIfShipCell from '../utils/checkIfShipCell'
 import { ordinal, setOrderBadge, showOrderPicks } from './orderPicks'
 import type { DomItem } from 'treeloom/dist/domItem/types'
@@ -147,6 +147,7 @@ const setButtons = (session: PlacementSession, { continueShown = false, placingS
   update(child(session.panel, 'placement-name'), shown(nameShown))
   update(child(session.panel, 'placement-continue'), shown(continueShown))
   update(child(session.panel, 'placement-randomise'), shown(placingShown))
+  update(child(session.panel, 'placement-clear'), { ...shown(placingShown), disabled: !placingShown || !current(session)?.shipFleet.length })
   update(child(session.panel, 'placement-done'), { ...shown(placingShown), disabled: !doneEnabled })
   update(child(session.panel, 'begin-random'), shown(randomShown))
   update(child(session.panel, 'begin-order'), shown(orderShown))
@@ -180,10 +181,23 @@ const showHandoff = (session: PlacementSession): void => {
   setButtons(session, { continueShown: true, nameShown: true })
 }
 
+/**
+ * What to do next while placing (CLOA-23): placing by hand comes first, Randomise is the shortcut, and a placed ship can
+ * be picked up to move or turn it. Shared with online placement (remotePlacement.ts).
+ * @param next the next ship to place, if any
+ * @param anyPlaced whether a ship is already on the board
+ */
+export const placingMessage = (next: ShipSpec | undefined, anyPlaced: boolean): string => {
+  const pickUp = anyPlaced ? ' Tap a placed ship to pick it up and move or turn it.' : ''
+  return next
+    ? `Place your ${next.name} (${next.size} cells): tap where it starts, then where it ends.${pickUp}${anyPlaced ? '' : ' Or press Randomise to place them all for you.'}`
+    : `All placed.${pickUp} Press Done when you're happy.`
+}
+
 const showPlacing = (session: PlacementSession): void => {
   showOnly(session, current(session))
   const next = session.pending[0]
-  setMessage(session, next ? `Place your ${next.name} (${next.size} cells): click where it starts, then where it ends.` : 'All placed. Press Done to continue.')
+  setMessage(session, placingMessage(next, current(session).shipFleet.length > 0))
   // Hot-seat asks for the name on the handoff screen, before placing: a text field beside the board made phones zoom
   // in on it mid-placement. A single player has no handoff, so they keep it here.
   setButtons(session, { placingShown: true, doneEnabled: !session.pending.length, nameShown: session.humans.length === 1 })
@@ -253,8 +267,22 @@ export const placeCell = (tile: Tile, board: Board): void => {
   }
   const player = current(session)
   const point = tile.point
+  if (session.stage !== 'placing' || board !== player.board) {
+    return
+  }
+  // A tap on a placed ship (with no start chosen): pick it up to place again, moved or turned (CLOA-23)
+  if (!session.start) {
+    const lifted = liftShip(player.shipFleet, player.board, point)
+    if (lifted) {
+      session.pending.unshift(lifted)
+      updatePlayerStats(player)
+      showPlacing(session)
+      setMessage(session, `Picked up your ${lifted.name}. Tap where it starts, then where it ends.`)
+      return
+    }
+  }
   const next = session.pending[0]
-  if (session.stage !== 'placing' || !next || board !== player.board) {
+  if (!next) {
     return
   }
   if (!session.start) {
@@ -295,12 +323,25 @@ export const placeCell = (tile: Tile, board: Board): void => {
 export const randomise = (item: DomItem): void => {
   const session = active(item)
   const player = current(session)
-  treeloomMatrix.getLayerPoints(player.board, 0).forEach(p => {
-    const tile = treeloomMatrix.getDomItemFromPoint(p, player.board) as unknown as DomItem
-    treeloom.updateElement(labelTile(siFunciona.mergeObjectsMutable(tile, { hasShip: false, attributes: { style: { backgroundColor: '' } } }) as DomItem))
-  })
+  clearBoard(player.board)
   player.shipFleet = generateRandomFleet(defaultShipSpecs, player.board, true)
   session.pending = []
+  session.start = null
+  updatePlayerStats(player)
+  showPlacing(session)
+}
+
+/**
+ * Clear: take every ship off the current player's board, to place them all again (CLOA-23).
+ * @param item
+ */
+export const clearShips = (item: DomItem): void => {
+  const session = active(item)
+  const player = current(session)
+  clearBoard(player.board)
+  showStart(session, null, 0)
+  player.shipFleet = []
+  session.pending = [...defaultShipSpecs]
   session.start = null
   updatePlayerStats(player)
   showPlacing(session)
