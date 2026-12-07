@@ -199,12 +199,36 @@ describe('the Online Multiplayer tile and its lobby', () => {
     expect(byClass(doc, 'remote-code-entry').element.style.display).not.toBe('none')
   })
 
+  test('the host form opens with names filled in, so Create works as it is; the dice picks another (CLOA-3)', async () => {
+    localStorage.removeItem('cloakfall-name')
+    connectLobbySocket(baseUrl)
+    const doc = openMenu()
+    byClass(doc, 'preset-remote').element.click()
+    byClass(doc, 'remote-choice-host').element.click()
+    const lobby = byName(doc, 'remote-room-name').element
+    const player = byName(doc, 'remote-host-name').element
+    expect(lobby.value).toMatch(/^\S.* \S+$/)
+    expect(player.value).toMatch(/^\S+ \S+$/)
+    expect(Number(player.getAttribute('maxlength'))).toBe(24)
+    expect(Number(lobby.getAttribute('maxlength'))).toBe(40)
+    const random = jest.spyOn(Math, 'random').mockReturnValue(0)
+    document.querySelector('.name-dice[data-field="remote-host-name"]').click()
+    random.mockRestore()
+    expect(player.value).toBe('Silent Comet')
+    byClass(doc, 'remote-host-submit').element.click()
+    await waitFor(() => byClass(doc, 'waiting-room').element.style.display !== 'none')
+    // The name is remembered for next time
+    expect(localStorage.getItem('cloakfall-name')).toBe('Silent Comet')
+  })
+
   test('hosting with an empty lobby name is refused without even contacting the server', async () => {
     connectLobbySocket(baseUrl)
     const doc = openMenu()
     byClass(doc, 'preset-remote').element.click()
     byClass(doc, 'remote-choice-host').element.click()
     byName(doc, 'remote-host-name').element.value = 'Alice'
+    // The lobby name starts filled (CLOA-3): its × clears it
+    document.querySelector('.name-clear[data-field="remote-room-name"]').click()
     byClass(doc, 'remote-host-submit').element.click()
     await waitFor(() => byClass(doc, 'remote-host-status').element.textContent !== '')
     expect(byClass(doc, 'remote-host-status').element.textContent).toMatch(/lobby name/i)
@@ -217,6 +241,7 @@ describe('the Online Multiplayer tile and its lobby', () => {
     byClass(doc, 'preset-remote').element.click()
     byClass(doc, 'remote-choice-host').element.click()
     byName(doc, 'remote-room-name').element.value = 'Pirate Battle'
+    document.querySelector('.name-clear[data-field="remote-host-name"]').click()
     byClass(doc, 'remote-host-submit').element.click()
     await waitFor(() => byClass(doc, 'remote-host-status').element.textContent !== '')
     expect(byClass(doc, 'remote-host-status').element.textContent).toMatch(/name/i)
