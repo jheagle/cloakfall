@@ -54,7 +54,9 @@ const playerStats = (player: Player, status: string = '', item: DomItem = player
       // reads the rendered page: a status as a number, and whose turn it is (the text above says "ATTACKER" instead
       // of the status then). Rounded like the text.
       'data-status': String(Math.round((player.status ?? 0) * 100) / 100),
-      'data-turn': player.attacker ? 'attacker' : (status === 'WINNER' ? 'winner' : '')
+      // The winner first: they fired the last shot, so they are still the attacker too (CLOA-38: read as 'attacker',
+      // the bar kept the game in play and left the drawer and banner over the final score)
+      'data-turn': status === 'WINNER' ? 'winner' : (player.attacker ? 'attacker' : '')
     },
     children: [
       {
