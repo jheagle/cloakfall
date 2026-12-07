@@ -289,4 +289,15 @@ describe('the turn order, as a guest sees it online (CLOA-29)', () => {
     expect(deadlineOf(body(''))).toEqual({ kind: 'ordering', deadline: 1000 })
     expect(deadlineOf({ attributes: { 'data-turn-deadline': '5' }, children: [] })).toEqual({ kind: 'turn', deadline: 5 })
   })
+
+  test('a 20 s turn shows 20 s however far off this device\'s clock is (CLOA-19)', () => {
+    const serverNow = 1_000_000
+    const push = { attributes: { 'data-turn-deadline': String(serverNow + 20000), 'data-server-now': String(serverNow) }, children: [] }
+    ;[-10000, 0, 10000].forEach(offset => {
+      const now = serverNow + offset
+      expect(deadlineOf(push, now).deadline - now).toBe(20000)
+    })
+    // No stamp (an older server): the deadline as it is
+    expect(deadlineOf({ attributes: { 'data-turn-deadline': '5' }, children: [] }, 999)).toEqual({ kind: 'turn', deadline: 5 })
+  })
 })

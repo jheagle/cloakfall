@@ -12,7 +12,7 @@ import { trackGameEnd, trackGameStart } from '../track'
  * set at a time - placement/ordering and real turn-based gameplay never overlap - but both linger as empty
  * strings once their own phase ends, rather than being removed outright (see finishOrdering and onGameOver). */
 interface RedactedBody {
-  attributes?: { 'data-placement-deadline'?: string, 'data-turn-deadline'?: string }
+  attributes?: { 'data-placement-deadline'?: string, 'data-turn-deadline'?: string, 'data-server-now'?: string }
   children: Array<{ attributes?: { className?: string, style?: { display?: string } } }>
 }
 
@@ -26,20 +26,30 @@ const clearChildren = (parent: DomItem): void => {
   }
 }
 
+/**
+ * A server deadline moved onto this device's clock: the time left when the push was sent, from now. The server stamps
+ * each push with its own clock (data-server-now), so a device clock that is off by N s no longer shows N s too many or
+ * too few (CLOA-19). The push's travel time (usually well under a second) is not taken off. Without a stamp (an older
+ * server), the deadline is used as it is.
+ */
+export const localDeadline = (deadline: number, serverNow: number, now: number = Date.now()): number =>
+  serverNow > 0 ? now + (deadline - serverNow) : deadline
+
 /** Whichever deadline a pushed body actually carries right now, placement or turn - an empty string (the
  * lingering, no-longer-relevant state left behind once that phase ends) is falsy, same as it being absent
- * altogether, so both read the same way here. */
-export const deadlineOf = (redactedBody: RedactedBody): { kind: DeadlineKind, deadline: number } | null => {
+ * altogether, so both read the same way here. On this device's clock (localDeadline). */
+export const deadlineOf = (redactedBody: RedactedBody, now: number = Date.now()): { kind: DeadlineKind, deadline: number } | null => {
+  const serverNow = Number(redactedBody.attributes?.['data-server-now'] ?? 0) || 0
   const placement = redactedBody.attributes?.['data-placement-deadline']
   if (placement) {
     // The same deadline runs on after everyone has placed, while the host chooses the order: say so, not "Placing ships"
     const ordering = redactedBody.children.find(child => child.attributes?.className === 'remote-ordering')
     const choosingOrder = ordering !== undefined && ordering.attributes?.style?.display !== 'none'
-    return { kind: choosingOrder ? 'ordering' : 'placement', deadline: Number(placement) }
+    return { kind: choosingOrder ? 'ordering' : 'placement', deadline: localDeadline(Number(placement), serverNow, now) }
   }
   const turn = redactedBody.attributes?.['data-turn-deadline']
   if (turn) {
-    return { kind: 'turn', deadline: Number(turn) }
+    return { kind: 'turn', deadline: localDeadline(Number(turn), serverNow, now) }
   }
   return null
 }

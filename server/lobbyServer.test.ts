@@ -394,6 +394,16 @@ describe('the lobby server', () => {
       expect(await emit(await connected(), 'resumeSeat', { token: 'x'.repeat(24) })).toEqual({ error: 'That seat is no longer held' })
     })
 
+    test('every push carries the server\'s clock, so pages count down by the time left (CLOA-19)', async () => {
+      const { host } = await setUp()
+      const firstView = new Promise<any>(resolve => host.once('gameUpdate', resolve))
+      const before = Date.now()
+      await emit(host, 'startGame', { hints: 'optional' })
+      const stamp = Number((await firstView).attributes['data-server-now'])
+      expect(stamp).toBeGreaterThanOrEqual(before)
+      expect(stamp).toBeLessThanOrEqual(Date.now())
+    })
+
     test('someone joining mid-game waits for the next one: told a game is on, then in the restarted game', async () => {
       const { host, hosted } = await setUp()
       const firstView = new Promise(resolve => host.once('gameUpdate', resolve))
