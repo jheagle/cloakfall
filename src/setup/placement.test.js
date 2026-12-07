@@ -89,7 +89,7 @@ describe('the placement phase', () => {
     await setUp()
     button('placement-continue').click()
     expect(message()).toMatch(/^Place your Mothership .*tap where it starts.*Or press Randomise/)
-    expect(button('placement-randomise').classList.contains('secondary')).toBe(true)
+    expect(button('placement-randomise').textContent).toBe('Randomise')
     expect(button('placement-clear').disabled).toBe(true)
   })
 

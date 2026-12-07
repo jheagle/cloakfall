@@ -15,17 +15,18 @@ const remotePlacementPanel = (): DomItemConfig => ({
     { nodeName: 'p', attributes: { className: 'remote-placement-message', innerHTML: '' } },
     {
       nodeName: 'button',
-      attributes: { className: 'remote-placement-randomise secondary', type: 'button', innerHTML: 'Randomise' },
-      eventListeners: { click: listener('remotePlacementListener') }
-    },
-    {
-      nodeName: 'button',
-      attributes: { className: 'remote-placement-clear secondary', type: 'button', innerHTML: 'Clear', disabled: true },
+      attributes: { className: 'remote-placement-randomise', type: 'button', innerHTML: 'Randomise' },
       eventListeners: { click: listener('remotePlacementListener') }
     },
     {
       nodeName: 'button',
       attributes: { className: 'remote-placement-ready', type: 'button', innerHTML: 'Ready', disabled: true },
+      eventListeners: { click: listener('remotePlacementListener') }
+    },
+    // Last, so the Randomise and Ready buttons keep their places in the panel (CLOA-23)
+    {
+      nodeName: 'button',
+      attributes: { className: 'remote-placement-clear', type: 'button', innerHTML: 'Clear', disabled: true },
       eventListeners: { click: listener('remotePlacementListener') }
     }
   ]
