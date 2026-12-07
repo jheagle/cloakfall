@@ -5,7 +5,7 @@ import { LOCAL_TURN_MS, setLocalTurnTimer } from './localTurnTimer'
 import { startNewGame } from './startNewGame'
 import { leaveOnlineGame } from './remoteLeaveListener'
 import { getLastRoomState } from './remoteListener'
-import { getSocketId, hostGameAction } from '../network/lobbySocket'
+import { getSeatId, hostGameAction } from '../network/lobbySocket'
 import startMenu from './startMenu'
 import { trackAbandon } from '../track'
 import type { GameAction } from '../view/controlPanel'
@@ -23,7 +23,7 @@ const isOnline = (root: DomItemRoot): boolean => Boolean((root as DomItemRoot & 
  */
 export const gameActionsFor = (root: DomItemRoot): GameAction[] => {
   if (isOnline(root)) {
-    const host = getLastRoomState()?.hostId === getSocketId()
+    const host = getLastRoomState()?.hostId === getSeatId()
     const leave: GameAction = {
       id: 'leave',
       label: 'Leave game',

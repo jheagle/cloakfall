@@ -5,7 +5,7 @@ import { io as ioClient, Socket as ClientSocket } from 'socket.io-client'
 import { createLobbyServer, isRoomGameOver } from './lobbyServer'
 import * as gameplay from './gameplay'
 import type { Server as HttpServer } from 'http'
-import type { LobbyOptions, RoomState } from './lobbyServer'
+import type { LobbyOptions, RoomState, SeatPass } from './lobbyServer'
 import type { RoomGame } from './gameplay'
 
 // These tests run real socket.io servers and play real games (the slowest takes ~5.5s on its own); the default 5s
@@ -24,15 +24,19 @@ const listen = async (): Promise<void> => {
   baseUrl = `http://localhost:${port}`
 }
 
+// Seats are freed at once when a connection drops (seatGraceMs 0), as before reconnecting existed, unless a test
+// asks for a grace period: the reconnect tests do.
+const NO_GRACE = { seatGraceMs: 0 }
+
 beforeEach(async () => {
-  server = createLobbyServer()
+  server = createLobbyServer({ limits: NO_GRACE })
   await listen()
 })
 
 /** Replace this test's server with one started with these options (afterEach closes it like the default one). */
 const restartWith = async (options: LobbyOptions): Promise<void> => {
   await new Promise(resolve => server.close(resolve))
-  server = createLobbyServer(options)
+  server = createLobbyServer({ ...options, limits: { ...NO_GRACE, ...options.limits } })
   await listen()
 }
 
@@ -183,11 +187,14 @@ describe('GET /status', () => {
 describe('the lobby server', () => {
   test('creating a room makes the creator its host and only player', async () => {
     const host = connect()
-    const state = await emit<RoomState>(host, 'createRoom', { name: 'Alice', roomName: 'Test Lobby' })
+    const state = await emit<RoomState & { seat: SeatPass }>(host, 'createRoom', { name: 'Alice', roomName: 'Test Lobby' })
     expect(state.roomCode).toHaveLength(4)
     expect(state.roomName).toBe('Test Lobby')
-    expect(state.hostId).toBe(host.id)
-    expect(state.players).toEqual([{ id: host.id, name: 'Alice' }])
+    expect(state.hostId).toBe(state.seat.id)
+    expect(state.players).toEqual([{ id: state.seat.id, name: 'Alice', connected: true }])
+    // The seat's id and its token are not the socket's id, and the token is long enough not to guess
+    expect(state.seat.id).not.toBe(host.id)
+    expect(state.seat.token.length).toBeGreaterThanOrEqual(24)
   })
 
   test('creating a room with a blank lobby name is refused', async () => {
@@ -275,6 +282,126 @@ describe('the lobby server', () => {
     await joinerSawClose
     const response = await emit<{ error: string }>(connect(), 'joinRoom', { roomCode, name: 'Carol' })
     expect(response.error).toMatch(/no room/i)
+  })
+
+  describe('reconnecting to your seat (CLOA-16)', () => {
+    type Joined = RoomState & { seat: SeatPass }
+    const GRACE = { limits: { seatGraceMs: 60000 } }
+    const setUp = async () => {
+      const host = connect()
+      const hosted = await emit<Joined>(host, 'createRoom', { name: 'Alice', roomName: 'Test Lobby' })
+      const joiner = connect()
+      const hostSawJoin = new Promise<RoomState>(resolve => host.once('roomUpdate', resolve))
+      const joined = await emit<Joined>(joiner, 'joinRoom', { roomCode: hosted.roomCode, name: 'Bob' })
+      await hostSawJoin
+      return { host, joiner, hosted, joined }
+    }
+    const nextUpdate = (socket: ClientSocket): Promise<RoomState> => new Promise(resolve => socket.once('roomUpdate', resolve))
+    const connected = async (): Promise<ClientSocket> => {
+      const socket = connect()
+      await new Promise(resolve => socket.on('connect', resolve))
+      return socket
+    }
+
+    test('a dropped player keeps their seat, shown as not connected, and their token takes it back', async () => {
+      await restartWith(GRACE)
+      const { host, joiner, joined } = await setUp()
+      const sawDrop = nextUpdate(host)
+      joiner.close()
+      expect((await sawDrop).players).toEqual([
+        { id: joined.hostId, name: 'Alice', connected: true },
+        { id: joined.seat.id, name: 'Bob', connected: false }
+      ])
+      const sawReturn = nextUpdate(host)
+      const back = await emit<Joined & { playing: boolean }>(await connected(), 'resumeSeat', { token: joined.seat.token })
+      expect(back).toMatchObject({ roomCode: joined.roomCode, seat: joined.seat, playing: false })
+      expect((await sawReturn).players[1]).toEqual({ id: joined.seat.id, name: 'Bob', connected: true })
+    })
+
+    test('the host dropping doesn\'t close the room; back on the token they are still the host', async () => {
+      await restartWith(GRACE)
+      const { host, joiner, hosted } = await setUp()
+      let closed = false
+      joiner.on('roomClosed', () => { closed = true })
+      const sawDrop = nextUpdate(joiner)
+      host.close()
+      await sawDrop
+      const again = await connected()
+      const back = await emit<Joined>(again, 'resumeSeat', { token: hosted.seat.token })
+      expect(back.hostId).toBe(hosted.seat.id)
+      expect(await emit(again, 'startGame', { hints: 'optional' })).toEqual({ started: true })
+      expect(closed).toBe(false)
+    })
+
+    test('a seat nobody comes back to is freed after seatGraceMs; the host\'s closes the room', async () => {
+      await restartWith({ limits: { seatGraceMs: 150 } })
+      const { host, joiner, joined } = await setUp()
+      const sawDrop = nextUpdate(host)
+      joiner.close()
+      await sawDrop
+      expect((await nextUpdate(host)).players.map(player => player.name)).toEqual(['Alice'])
+      expect(await emit(await connected(), 'resumeSeat', { token: joined.seat.token })).toEqual({ error: 'That seat is no longer held' })
+      const third = await connected()
+      await emit(third, 'joinRoom', { roomCode: joined.roomCode, name: 'Carol' })
+      const thirdSawClose = new Promise(resolve => third.once('roomClosed', resolve))
+      host.close()
+      await thirdSawClose
+    })
+
+    test('mid-game, the returning player gets their own view at once, and their clicks are theirs', async () => {
+      await restartWith(GRACE)
+      const { host, joiner, joined } = await setUp()
+      const firstView = new Promise<any>(resolve => joiner.once('gameUpdate', resolve))
+      await emit(host, 'startGame', { hints: 'optional' })
+      await firstView
+      joiner.close()
+      const again = await connected()
+      const view = new Promise<any>(resolve => again.once('gameUpdate', resolve))
+      const back = await emit<Joined & { playing: boolean }>(again, 'resumeSeat', { token: joined.seat.token })
+      expect(back.playing).toBe(true)
+      const boards = (await view).children.find((child: any) => child.attributes?.className === 'boards').children
+      expect(boards.map((board: any) => board.name)).toEqual(['Bob'])
+    })
+
+    test('a second connection with the token takes the seat; the first is told and closed, and frees nothing', async () => {
+      await restartWith(GRACE)
+      const { host, joiner, joined } = await setUp()
+      const told = new Promise(resolve => joiner.once('seatTaken', resolve))
+      const closed = new Promise(resolve => joiner.once('disconnect', resolve))
+      const sawReturn = nextUpdate(host)
+      await emit(await connected(), 'resumeSeat', { token: joined.seat.token })
+      await Promise.all([told, closed])
+      expect((await sawReturn).players[1]).toEqual({ id: joined.seat.id, name: 'Bob', connected: true })
+      // The old connection closing didn't mark the seat as away: no update saying so follows
+      const later: RoomState[] = []
+      host.on('roomUpdate', state => later.push(state))
+      await new Promise(resolve => setTimeout(resolve, 100))
+      expect(later.flatMap(state => state.players).filter(player => !player.connected)).toEqual([])
+    })
+
+    test('tokens never reach anyone else, and an unknown one is refused', async () => {
+      await restartWith(GRACE)
+      const { host, joined } = await setUp()
+      const updates: RoomState[] = []
+      host.on('roomUpdate', state => updates.push(state))
+      const third = await connected()
+      await emit(third, 'joinRoom', { roomCode: joined.roomCode, name: 'Carol' })
+      third.close()
+      await new Promise(resolve => setTimeout(resolve, 100))
+      expect(updates.length).toBeGreaterThan(0)
+      expect(JSON.stringify(updates)).not.toContain(joined.seat.token)
+      expect(JSON.stringify(updates)).not.toMatch(/token/)
+      expect(await emit(await connected(), 'resumeSeat', { token: 'x'.repeat(24) })).toEqual({ error: 'That seat is no longer held' })
+    })
+
+    test('leaving on purpose frees the seat at once, even with a grace period', async () => {
+      await restartWith(GRACE)
+      const { host, joiner, joined } = await setUp()
+      const sawLeave = nextUpdate(host)
+      expect(await emit(joiner, 'leaveRoom', {})).toEqual({ ok: true })
+      expect((await sawLeave).players.map(player => player.name)).toEqual(['Alice'])
+      expect(await emit(await connected(), 'resumeSeat', { token: joined.seat.token })).toEqual({ error: 'That seat is no longer held' })
+    })
   })
 
   describe('starting a game', () => {

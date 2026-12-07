@@ -23,6 +23,9 @@ export interface LobbyLimits {
   failedLookupWindowMs: number
   /** A room nobody in it has sent anything to for this long (ms) is closed, game and all. */
   roomIdleMs: number
+  /** How long a seat is kept for a player whose connection dropped (a reload, a phone locking, a network blip), for
+   * them to come back to it with their seat token (ms). 0 frees it at once. */
+  seatGraceMs: number
   /** Read the client's address from X-Forwarded-For (set by a reverse proxy we run, such as Caddy). */
   trustProxy: boolean
 }
@@ -37,6 +40,7 @@ export const DEFAULT_LIMITS: LobbyLimits = {
   maxFailedLookups: 30,
   failedLookupWindowMs: 10 * 60 * 1000,
   roomIdleMs: 30 * 60 * 1000,
+  seatGraceMs: 10 * 60 * 1000,
   trustProxy: false
 }
 

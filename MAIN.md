@@ -109,6 +109,7 @@ contain a player's name or anything typed, and each one counts every time it hap
 | `cloakfall-finish-solo-won` / `-lost` | single player: whether the human won |
 | `cloakfall-abandon-<mode>-<how>` | left before the end: `restart`, `quit`, `leave` (online) or `close` (tab closed, best effort) |
 | `cloakfall-online-host`, `cloakfall-online-join` | an online room created or joined |
+| `cloakfall-online-resume` | a reloaded page took its seat back (CLOA-16) |
 | `cloakfall-hint-checkbox-on` / `-off` | the hint checkbox switched (local games) |
 | `cloakfall-link-whats-new`, `cloakfall-link-server-status` | a menu link opened (any link with `data-track`) |
 | `cloakfall-error`, `cloakfall-error-promise` | an uncaught error (titled with file and line, at most 5 per page) |
@@ -117,7 +118,9 @@ contain a player's name or anything typed, and each one counts every time it hap
 
 The lobby server writes one JSON line per online event to its output (`server/usage.ts`), next to its start-up line:
 rooms created and joined, games started (humans, robots, hints, whether it was a restart), finished (minutes, turns)
-or stopped early (restart, back to the lobby, the host leaving, idle), players leaving, and rooms closing. Never a
+or stopped early (restart, back to the lobby, the host leaving, idle), players leaving, and rooms closing. A player whose
+connection drops keeps their seat for 10 minutes (`seatGraceMs`) to reconnect; they count as leaving only when they
+leave on purpose or that time runs out. Never a
 name, a room code or a network address. In Docker they're in the container's log, e.g.
 `docker logs <container> | grep '"usage"'`; a recreated container starts a new log. `GET /status` also has `totals`
 since the server started (rooms created, games started / finished / stopped, players who left mid-game).

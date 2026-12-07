@@ -30,11 +30,11 @@ const update = (item: DomItem, attributes: object): void => {
  * slow or disconnected player from stalling everyone else, not to play well for them. */
 export const TURN_TIMEOUT_MS = 20000
 
-/** One room's started game: its own document root, its players, and which socket owns which player. */
+/** One room's started game: its own document root, its players, and which seat (lobbyServer.ts) owns which player. */
 export interface RoomGame {
   root: DomItemRoot
   players: Player[]
-  playerBySocket: Map<string, Player>
+  playerBySeat: Map<string, Player>
   /** Stop the game for good, for a room that closed while it was still going (the host left, or it sat idle): no
    * more turn timers or placement deadlines, so nothing keeps playing random shots for players who are gone. */
   stop: () => void
@@ -86,7 +86,7 @@ const remoteLeaveListener: ListenerFunction = () => {}
  * @param robots fills whatever seats the room's own connected humans haven't - lobbyServer.ts's startGame
  * handler already validated this against the room's remaining capacity before calling here.
  */
-export const startRoomGame = (roomPlayers: Array<[socketId: string, name: string]>, hints: HintSetting, onTimerChange: () => void = () => {}, robots: number = 0): RoomGame => {
+export const startRoomGame = (roomPlayers: Array<[seatId: string, name: string]>, hints: HintSetting, onTimerChange: () => void = () => {}, robots: number = 0): RoomGame => {
   const root = buildIsolatedRoot({ attackListener, hintListener, placementListener, remotePlacementListener, remotePlayAgainListener, remoteLeaveListener, shipsListener })
   // Every seat is a connected human, so this is always the multiplayer game mode - startNewGame itself reads this
   // (its own robots-only branch would otherwise fire, since a fresh session's mode defaults to 'robots').
@@ -106,7 +106,7 @@ export const startRoomGame = (roomPlayers: Array<[socketId: string, name: string
   // function" partway through - before the final-score screen itself ever rendered, clearing the whole page
   // with nothing on it at all.
   let players: Player[] = []
-  const playerBySocket = new Map<string, Player>()
+  const playerBySeat = new Map<string, Player>()
   // The pending random-shot timeout for whoever is the current attacker, if anyone - see onAttackerChanged
   // below. unref so an abandoned room's own pending timer never keeps the process (or a test) alive by itself.
   let turnTimer: ReturnType<typeof setTimeout> | null = null
@@ -152,7 +152,7 @@ export const startRoomGame = (roomPlayers: Array<[socketId: string, name: string
     builtPlayers.slice(0, roomPlayers.length).forEach((player, i) => {
       player.name = roomPlayers[i][1]
       updatePlayerStats(player)
-      playerBySocket.set(roomPlayers[i][0], player)
+      playerBySeat.set(roomPlayers[i][0], player)
     })
   })
   const stop = (): void => {
@@ -166,7 +166,7 @@ export const startRoomGame = (roomPlayers: Array<[socketId: string, name: string
     // And the steps already queued (a robot's next shot, a turn change) are skipped, so the game stops playing
     stopGame(root)
   }
-  return { root, players, playerBySocket, stop }
+  return { root, players, playerBySeat, stop }
 }
 
 /** How long to wait, after a queued engine step resolves, for any others to follow before actually broadcasting
@@ -197,9 +197,9 @@ export const QUEUE_BROADCAST_DEBOUNCE_MS = 60
  * @param game
  * @param push
  */
-export const watchRoomGame = (game: RoomGame, push: (socketId: string, redactedBody: DomItem) => void): () => void => {
+export const watchRoomGame = (game: RoomGame, push: (seatId: string, redactedBody: DomItem) => void): () => void => {
   const broadcast = (): void => {
-    game.playerBySocket.forEach((viewer, socketId) => push(socketId, redactGameBody(game.root.body, game.players, viewer)))
+    game.playerBySeat.forEach((viewer, seatId) => push(seatId, redactGameBody(game.root.body, game.players, viewer)))
   }
   let debounceTimer: NodeJS.Timeout | null = null
   const debouncedBroadcast = (): void => {

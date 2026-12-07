@@ -1,4 +1,5 @@
 import './installPseudoDom'
+import { randomBytes } from 'crypto'
 import { createServer } from 'http'
 import treeloom from 'treeloom'
 import { Server, Socket } from 'socket.io'
@@ -34,10 +35,19 @@ const MAX_PLAYERS = 4
 /** Room codes avoid 0/O and 1/I, which are easy to misread when read aloud or typed from a screen. */
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
-/** One player in a room, as sent to clients. */
+/** One player in a room, as sent to clients: their seat's id (not a socket id: it stays the same when they reconnect),
+ * their name, and whether they are connected right now (false while their seat waits for them to come back). */
 export interface RoomPlayer {
   id: string
   name: string
+  connected: boolean
+}
+
+/** Who a player is to the server, sent only to that player: their seat's id, and the token that takes the seat back
+ * after a reload or a dropped connection (resumeSeat). The token is a secret: never in a RoomState. */
+export interface SeatPass {
+  id: string
+  token: string
 }
 
 /** A room's state, as sent to clients: its code, its own host-chosen name, who is hosting, who has joined, and
@@ -52,10 +62,21 @@ export interface RoomState {
   maxRobots: number
 }
 
+/** A seat's connection: its token, the socket holding it now (null while its player is away), and the timer that
+ * frees it if they don't come back. */
+interface Seat {
+  token: string
+  socketId: string | null
+  graceTimer?: NodeJS.Timeout
+}
+
 interface Room {
   roomName: string
+  /** The host's seat id. */
   hostId: string
+  /** Seat id -> name, in join order (the order players are built in). */
   players: Map<string, string>
+  seats: Map<string, Seat>
   game?: RoomGame
   broadcastGame?: () => void
   /** What the host last started a game with, so a restart (hostGameAction) can start the same again. */
@@ -95,10 +116,16 @@ const roomState = (rooms: Map<string, Room>, roomCode: string): RoomState => {
     roomCode,
     roomName: room.roomName,
     hostId: room.hostId,
-    players: [...room.players].map(([id, name]) => ({ id, name })),
+    players: [...room.players].map(([id, name]) => ({ id, name, connected: room.seats.get(id)?.socketId != null })),
     maxRobots: Math.max(0, MAX_PLAYERS - room.players.size)
   }
 }
+
+/** A random id or token: 18 bytes (144 bits) as URL-safe text, far too many to guess. */
+const randomKey = (): string => randomBytes(18).toString('base64url')
+
+/** The socket.io room a seat's pushes go to: whichever socket holds the seat now. */
+const seatChannel = (seatId: string): string => `seat:${seatId}`
 
 /** What GET /status answers: whether the lobby is up, since when, and how busy it is (counts only: no names or room
  * codes, since anyone can read it). The status page (status.html) shows it to players. */
@@ -181,8 +208,9 @@ export interface LobbyOptions {
  * The remote lobby: players create or join a room by a short code, and see who else is in it as they join or
  * leave. This is hosting, joining and presence only - nothing about actual gameplay is wired up here.
  *
- * If the host disconnects, the room closes for everyone rather than picking a new host - simplest for a first
- * version; worth revisiting if a host leaving mid-session turns out to be disruptive in practice.
+ * Players are known by their seat, not their connection (CLOA-16): a reload, a phone locking or a network blip keeps
+ * the seat for seatGraceMs, and the seat's token takes it back (resumeSeat). If the host's seat is freed (they leave,
+ * or don't come back in time), the room closes for everyone rather than picking a new host.
  *
  * Limits (limits.ts, hardening H3/H4/H5): connections per network address, messages per connection (a token
  * bucket; a connection that keeps going after being refused is closed), the largest message, rooms open at once,
@@ -194,6 +222,8 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
   const origins = options.origins ?? []
   const startedAt = new Date()
   const rooms = new Map<string, Room>()
+  /** Seat token -> where its seat is. */
+  const seatsByToken = new Map<string, { roomCode: string, seatId: string }>()
   const connectionsByAddress = new Map<string, number>()
   const failedLookups = createFailureCounter(limits.maxFailedLookups, limits.failedLookupWindowMs)
   const usage = createUsageLog(options.usageLog)
@@ -236,7 +266,7 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
     room.gameLogged = true
     usage.record('game-stopped', {
       reason,
-      humans: room.game.playerBySocket.size,
+      humans: room.game.playerBySeat.size,
       robots: room.gameRobots ?? 0,
       minutes: minutesSince(room.gameStartedAt ?? Date.now(), Date.now())
     })
@@ -263,21 +293,21 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
     // the real function by the time it's ever actually called.
     const game = startRoomGame([...room.players.entries()], hints, () => room.broadcastGame?.(), robots)
     room.game = game
-    room.broadcastGame = watchRoomGame(game, (socketId, redactedBody) => {
+    room.broadcastGame = watchRoomGame(game, (seatId, redactedBody) => {
       if (room.game !== game) {
         return
       }
       if (!room.gameLogged && isRoomGameOver(game)) {
         room.gameLogged = true
         usage.record('game-finished', {
-          humans: game.playerBySocket.size,
+          humans: game.playerBySeat.size,
           robots: room.gameRobots ?? 0,
           minutes: minutesSince(room.gameStartedAt ?? Date.now(), Date.now()),
           turns: game.players.reduce((turns, player) => turns + (player.turnCnt || 0), 0)
         })
       }
       room.lastActivity = Date.now()
-      io.to(socketId).emit('gameUpdate', forTransport(redactedBody))
+      io.to(seatChannel(seatId)).emit('gameUpdate', forTransport(redactedBody))
     })
   }
 
@@ -287,12 +317,41 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
       return
     }
     logGameStopped(room, reason)
+    room.seats.forEach(seat => {
+      clearTimeout(seat.graceTimer)
+      seatsByToken.delete(seat.token)
+    })
     usage.record('room-closed', { reason, players: room.players.size, games: room.gamesPlayed, minutes: minutesSince(room.createdAt, Date.now()) })
     room.game?.stop()
     room.broadcastGame = undefined
     rooms.delete(roomCode)
     io.to(roomCode).emit('roomClosed')
     io.in(roomCode).socketsLeave(roomCode)
+  }
+
+  /**
+   * Free a seat for good: its player left, or didn't come back in time. The host's seat closes the room (no new host
+   * is picked); anyone else's leaves the room, and the others are told. A started game keeps their player (their turns
+   * are played by the turn timer), as before.
+   * @param roomCode
+   * @param seatId
+   */
+  const freeSeat = (roomCode: string, seatId: string): void => {
+    const room = rooms.get(roomCode)
+    const seat = room?.seats.get(seatId)
+    if (!room || !seat) {
+      return
+    }
+    if (seatId === room.hostId) {
+      closeRoom(roomCode, 'host-left')
+      return
+    }
+    clearTimeout(seat.graceTimer)
+    seatsByToken.delete(seat.token)
+    room.seats.delete(seatId)
+    room.players.delete(seatId)
+    usage.record('player-left', { during: room.game && !isRoomGameOver(room.game) ? 'game' : 'waiting', players: room.players.size })
+    io.to(roomCode).emit('roomUpdate', roomState(rooms, roomCode))
   }
 
   const sweep = setInterval(() => {
@@ -331,6 +390,8 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
 
   io.on('connection', (socket: Socket) => {
     let currentRoom: string | null = null
+    /** This connection's seat in currentRoom. */
+    let mySeat: string | null = null
     const address: string = socket.data.address
     const inRoom = (): boolean => currentRoom !== null && rooms.has(currentRoom)
 
@@ -362,6 +423,37 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
      * looking the code up at all, so a blocked scanner learns nothing, not even from a real code.
      * @param ack
      */
+    /**
+     * Sit this connection in a seat: it joins the room's channel and the seat's own (where its game pushes go).
+     * @param roomCode
+     * @param seatId
+     */
+    const takeSeat = (roomCode: string, seatId: string): void => {
+      const seat = rooms.get(roomCode)?.seats.get(seatId) as Seat
+      clearTimeout(seat.graceTimer)
+      seat.graceTimer = undefined
+      seat.socketId = socket.id
+      currentRoom = roomCode
+      mySeat = seatId
+      socket.join(roomCode)
+      socket.join(seatChannel(seatId))
+    }
+
+    /**
+     * A new seat in a room, for this connection: the seat's pass goes back to this player alone.
+     * @param room
+     * @param roomCode
+     * @param name
+     */
+    const newSeat = (room: Room, roomCode: string, name: string): SeatPass => {
+      const pass = { id: randomKey(), token: randomKey() }
+      room.players.set(pass.id, name)
+      room.seats.set(pass.id, { token: pass.token, socketId: null })
+      seatsByToken.set(pass.token, { roomCode, seatId: pass.id })
+      takeSeat(roomCode, pass.id)
+      return pass
+    }
+
     const lookupsBlocked = (ack: Ack): boolean => {
       if (!failedLookups.blocked(address)) {
         return false
@@ -390,11 +482,12 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
         return
       }
       const roomCode = generateRoomCode(rooms)
-      rooms.set(roomCode, { roomName: roomName.name, hostId: socket.id, players: new Map([[socket.id, name.name]]), lastActivity: Date.now(), createdAt: Date.now(), gamesPlayed: 0 })
+      const room: Room = { roomName: roomName.name, hostId: '', players: new Map(), seats: new Map(), lastActivity: Date.now(), createdAt: Date.now(), gamesPlayed: 0 }
+      rooms.set(roomCode, room)
+      const seat = newSeat(room, roomCode, name.name)
+      room.hostId = seat.id
       usage.record('room-created', {})
-      currentRoom = roomCode
-      socket.join(roomCode)
-      ack(roomState(rooms, roomCode))
+      ack({ ...roomState(rooms, roomCode), seat })
     })
 
     // A read-only lookup, callable before the caller has even entered their own name or joined anything - lets
@@ -436,13 +529,55 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
         ack({ error: 'That room is full' })
         return
       }
-      room.players.set(socket.id, name.name)
+      const seat = newSeat(room, roomCode, name.name)
       usage.record('room-joined', { players: room.players.size })
-      currentRoom = roomCode
-      socket.join(roomCode)
       const state = roomState(rooms, roomCode)
-      ack(state)
+      ack({ ...state, seat })
       socket.to(roomCode).emit('roomUpdate', state)
+    })
+
+    // Take a seat back after a reload, a phone locking or a dropped connection, with the token it was given. The same
+    // seat in the room's player list, and in a started game the same player: their own view is pushed again at once.
+    // A seat still held by another connection (a second tab, or the old connection not yet timed out) moves here, and
+    // that one is told (seatTaken) and closed.
+    on(socket, 'resumeSeat', ({ token }, ack) => {
+      const found = typeof token === 'string' ? seatsByToken.get(token) : undefined
+      const room = found ? rooms.get(found.roomCode) : undefined
+      if (!found || !room) {
+        ack({ error: 'That seat is no longer held' })
+        return
+      }
+      if (inRoom() && !(currentRoom === found.roomCode && mySeat === found.seatId)) {
+        ack({ error: 'Already in a room' })
+        return
+      }
+      const held = room.seats.get(found.seatId)?.socketId
+      // Take the seat first: the old connection's disconnect handler then sees the seat is no longer its own
+      takeSeat(found.roomCode, found.seatId)
+      if (held && held !== socket.id) {
+        const old = io.sockets.sockets.get(held)
+        old?.emit('seatTaken')
+        old?.disconnect(true)
+      }
+      const state = roomState(rooms, found.roomCode)
+      ack({ ...state, seat: { id: found.seatId, token }, playing: Boolean(room.game) })
+      socket.to(found.roomCode).emit('roomUpdate', state)
+      room.broadcastGame?.()
+    })
+
+    // Leave on purpose (the menu's Leave): the seat is freed at once, with no wait for a comeback.
+    on(socket, 'leaveRoom', (_payload, ack) => {
+      if (!currentRoom || !mySeat) {
+        ack({ error: 'Not in a room' })
+        return
+      }
+      const [roomCode, seatId] = [currentRoom, mySeat]
+      socket.leave(roomCode)
+      socket.leave(seatChannel(seatId))
+      currentRoom = null
+      mySeat = null
+      freeSeat(roomCode, seatId)
+      ack({ ok: true })
     })
 
     on(socket, 'startGame', ({ hints, robots = 0 }, ack) => {
@@ -459,7 +594,7 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
         ack({ error: 'No room to start a game in' })
         return
       }
-      if (socket.id !== room.hostId) {
+      if (mySeat !== room.hostId) {
         ack({ error: 'Only the host can start the game' })
         return
       }
@@ -495,7 +630,7 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
         ack({ error: 'No room' })
         return
       }
-      if (socket.id !== room.hostId) {
+      if (mySeat !== room.hostId) {
         ack({ error: 'Only the host can do that' })
         return
       }
@@ -529,7 +664,7 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
       // Choosing the turn order (Random, or Set order's own board clicks) is host-only - enforced here, not just
       // by those controls being disabled on a non-host's own redacted copy, since receiveForwardedEvent dispatches
       // a bare DOM event with no socket identity attached once it reaches whatever listener actually runs.
-      if (isHostOnlyStage(room.game.root) && socket.id !== room.hostId) {
+      if (isHostOnlyStage(room.game.root) && mySeat !== room.hostId) {
         return
       }
       // An id is a real, resolvable server-side reference, not markup a client has to already have on screen to
@@ -543,7 +678,7 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
       } catch {
         return
       }
-      const sender = room.game.playerBySocket.get(socket.id)
+      const sender = mySeat ? room.game.playerBySeat.get(mySeat) : undefined
       const ownsTarget = Boolean(sender) && treeloom.getParentsByClass('player', target)[0] === sender
       // A player's own controls (PLAYER_CONTROLS_CLASS: the sensor-scan checkbox, and the in-game control panel
       // later) are theirs alone, in every stage: nobody else may use them, not even the current attacker.
@@ -588,18 +723,25 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
       room.broadcastGame?.()
     })
 
+    // A dropped connection keeps its seat for seatGraceMs (the others see it as not connected), then frees it; the
+    // host's seat closes the room only then. A connection whose seat already moved to another (resumeSeat) frees
+    // nothing.
     socket.on('disconnect', () => {
-      if (!currentRoom || !rooms.has(currentRoom)) {
+      const room = currentRoom ? rooms.get(currentRoom) : undefined
+      const seat = mySeat ? room?.seats.get(mySeat) : undefined
+      if (!room || !seat || !currentRoom || !mySeat || seat.socketId !== socket.id) {
         return
       }
-      const room = rooms.get(currentRoom) as Room
-      if (socket.id === room.hostId) {
-        closeRoom(currentRoom, 'host-left')
+      const [roomCode, seatId] = [currentRoom, mySeat]
+      seat.socketId = null
+      if (limits.seatGraceMs <= 0) {
+        freeSeat(roomCode, seatId)
         return
       }
-      room.players.delete(socket.id)
-      usage.record('player-left', { during: room.game && !isRoomGameOver(room.game) ? 'game' : 'waiting', players: room.players.size })
-      io.to(currentRoom).emit('roomUpdate', roomState(rooms, currentRoom))
+      seat.graceTimer = setTimeout(() => freeSeat(roomCode, seatId), limits.seatGraceMs)
+      // unref: a seat waiting for its player never keeps the process (or a test) alive on its own
+      ;(seat.graceTimer as { unref?: () => void }).unref?.()
+      io.to(roomCode).emit('roomUpdate', roomState(rooms, roomCode))
     })
   })
 

@@ -50,8 +50,8 @@ describe('starting a room\'s game', () => {
   test('builds one player per connected socket, in join order', () => {
     const game = startRoomGame([['alice-socket', 'Alice'], ['bob-socket', 'Bob']], 'optional')
     expect(game.players).toHaveLength(2)
-    expect(game.playerBySocket.get('alice-socket')).toBe(game.players[0])
-    expect(game.playerBySocket.get('bob-socket')).toBe(game.players[1])
+    expect(game.playerBySeat.get('alice-socket')).toBe(game.players[0])
+    expect(game.playerBySeat.get('bob-socket')).toBe(game.players[1])
   })
 
   test('every seat is a connected human - no robots', () => {
@@ -119,7 +119,7 @@ describe('robots filling empty remote seats', () => {
   test('a robot seat already has a placed fleet, and is never one of the room\'s own named sockets', () => {
     const game = startRoomGame([['alice-socket', 'Alice']], 'optional', () => {}, 1)
     expect(game.players).toHaveLength(2)
-    expect(game.playerBySocket.size).toBe(1)
+    expect(game.playerBySeat.size).toBe(1)
     const [alice, robot] = game.players
     expect(alice.isRobot).toBe(false)
     expect(alice.name).toBe('Alice')

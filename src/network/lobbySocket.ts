@@ -1,7 +1,7 @@
 import { io, Socket } from 'socket.io-client'
 import type { ForwardedEvent } from 'treeloom/dist/events/types'
 import type { HintSetting } from '../setup/gameOptions'
-import type { RoomState } from '../../server/lobbyServer'
+import type { RoomState, SeatPass } from '../../server/lobbyServer'
 
 /** The lobby server's port (server/lobbyServer.ts). */
 export const LOBBY_PORT = 3002
@@ -47,6 +47,81 @@ export const lobbyUrl = (
 
 let socket: Socket | null = null
 
+/** This page's seat in its room (CLOA-16): its id (how the room's state names this player) and the token that takes it
+ * back after the connection drops. */
+let seat: SeatPass | null = null
+
+/** Where the seat is kept so a reloaded page can take it back (localStorage: survives a reload or the browser closing,
+ * never sent anywhere but to the lobby, and only by resumeSeat). */
+export const SEAT_STORAGE_KEY = 'cloakfall-seat'
+
+/** A seat kept in storage: the room it is in, and its pass. */
+export interface StoredSeat {
+  roomCode: string
+  seat: SeatPass
+}
+
+const storage = (): Storage | null => {
+  try {
+    return globalThis.localStorage ?? null
+  } catch {
+    // Storage can be blocked (privacy settings); reconnecting then only works while the page stays open
+    return null
+  }
+}
+
+/** The seat a page kept for this room, if any (a reload takes it back: see resumeSeat). */
+export const storedSeat = (roomCode: string): StoredSeat | null => {
+  try {
+    const kept = JSON.parse(storage()?.getItem(SEAT_STORAGE_KEY) ?? 'null') as StoredSeat | null
+    return kept && kept.roomCode === roomCode && typeof kept.seat?.token === 'string' ? kept : null
+  } catch {
+    return null
+  }
+}
+
+/** Remember the seat a room answer gave this page (create, join, resume), or forget it (null). */
+const keepSeat = (roomCode: string | null, pass: SeatPass | null): void => {
+  seat = pass
+  try {
+    if (roomCode && pass) {
+      storage()?.setItem(SEAT_STORAGE_KEY, JSON.stringify({ roomCode, seat: pass }))
+    } else {
+      storage()?.removeItem(SEAT_STORAGE_KEY)
+    }
+  } catch {
+    // Storage full or blocked: the seat is still held in memory
+  }
+}
+
+/** This page's seat id in its room, once it has one: compare with RoomState's hostId to tell whether this page hosts. */
+export const getSeatId = (): string | undefined => seat?.id
+
+/** What happens after the connection came back on its own and the seat was asked for again (see watchReconnects). */
+let afterReconnect: (answer: RoomState | { error: string }) => void = () => {}
+
+/** Be told when the dropped connection came back and the seat was taken back (the room's state) or is gone (an error:
+ * it waited too long, or the room closed). Replaces any previous listener. */
+export const onReconnect = (callback: (answer: RoomState | { error: string }) => void): void => {
+  afterReconnect = callback
+}
+
+/**
+ * Take the seat back each time the connection comes back by itself (socket.io reconnects after a network blip or a
+ * phone waking up, with a new socket id). The first connect is skipped: nothing was lost yet.
+ * @param connection
+ */
+const watchReconnects = (connection: Socket): void => {
+  let connectedBefore = false
+  connection.on('connect', () => {
+    if (connectedBefore && seat) {
+      // eslint-disable-next-line no-void -- answered through afterReconnect
+      void resumeSeat(seat.token).then(answer => afterReconnect(answer))
+    }
+    connectedBefore = true
+  })
+}
+
 /**
  * The lobby socket, connecting on first use. A test can connect it to its own ephemeral server before triggering any
  * UI action, by calling this directly with that server's URL - the UI's own calls below then reuse that connection.
@@ -55,6 +130,7 @@ let socket: Socket | null = null
 export const connectLobbySocket = (url: string = lobbyUrl()): Socket => {
   if (!socket) {
     socket = io(url)
+    watchReconnects(socket)
   }
   return socket
 }
@@ -89,15 +165,52 @@ const request = <T>(event: string, payload: object): Promise<T | { error: string
       resolve(timedOut ? { error: UNREACHABLE_ERROR } : answer))
   })
 
-/** Close the lobby socket and forget it, so the next connectLobbySocket call starts fresh. */
+/** Leave the room on purpose (its seat is freed at once, not kept for a comeback), close the lobby socket and forget
+ * it and the seat, so the next connectLobbySocket call starts fresh. */
 export const disconnectLobbySocket = (): void => {
+  if (seat && socket?.connected) {
+    socket.emit('leaveRoom', {})
+  }
+  keepSeat(null, null)
   socket?.close()
   socket = null
 }
 
+/** The answer to a call that seats this page (create, join, resume): its seat is kept, and the room's state passed on
+ * without it. */
+const seated = (answer: (RoomState & { seat?: SeatPass }) | { error: string }): RoomState | { error: string } => {
+  if ('error' in answer) {
+    return answer
+  }
+  const { seat: pass, ...state } = answer
+  if (pass) {
+    keepSeat(state.roomCode, pass)
+  }
+  return state
+}
+
+/** Take a seat back with its token (after a reload, or the connection dropping): the room's state, with `playing`
+ * true when its game is on (its first push follows), or an error when the seat is gone. */
+export const resumeSeat = async (token: string): Promise<(RoomState & { playing?: boolean }) | { error: string }> => {
+  const answer = await request<RoomState & { seat: SeatPass, playing: boolean }>('resumeSeat', { token })
+  if ('error' in answer && answer.error !== UNREACHABLE_ERROR) {
+    keepSeat(null, null)
+  }
+  return seated(answer)
+}
+
+/** Be told if this seat was taken by another tab or device (it resumed with the same token); this connection is
+ * closed by the server. Replaces any previous listener. */
+export const onSeatTaken = (callback: () => void): void => {
+  connectLobbySocket().off('seatTaken').on('seatTaken', () => {
+    keepSeat(null, null)
+    callback()
+  })
+}
+
 /** Create a room as its host, resolving with the room's state once the server acknowledges it, or an error. */
-export const createRoom = (name: string, roomName: string): Promise<RoomState | { error: string }> =>
-  request('createRoom', { name, roomName })
+export const createRoom = async (name: string, roomName: string): Promise<RoomState | { error: string }> =>
+  seated(await request('createRoom', { name, roomName }))
 
 /** Look up a room's own lobby name and host's name by its code, without joining it - lets a joiner see whose
  * game it is before they commit their own name (see mainMenu.ts's remote-join-confirm). */
@@ -105,8 +218,8 @@ export const peekRoom = (roomCode: string): Promise<{ roomName: string, hostName
   request('peekRoom', { roomCode })
 
 /** Join an existing room by its code, resolving with the room's state, or an error if it could not be joined. */
-export const joinRoom = (roomCode: string, name: string): Promise<RoomState | { error: string }> =>
-  request('joinRoom', { roomCode, name })
+export const joinRoom = async (roomCode: string, name: string): Promise<RoomState | { error: string }> =>
+  seated(await request('joinRoom', { roomCode, name }))
 
 /** Be told whenever the room's state changes (a player joins or leaves). Replaces any previous listener rather
  * than adding another - Play Again (see remotePlayAgainListener.ts) re-enters the same waiting room, which
@@ -120,9 +233,6 @@ export const onRoomUpdate = (callback: (state: RoomState) => void): void => {
 export const onRoomClosed = (callback: () => void): void => {
   connectLobbySocket().off('roomClosed').on('roomClosed', callback)
 }
-
-/** This connection's own socket id, once connected - used to tell whether this player is the room's host. */
-export const getSocketId = (): string | undefined => connectLobbySocket().id
 
 /** The host starts the game: every connected player becomes a human player, in the room's own join order, and
  * `robots` (if any) fill whatever seats are still empty - the server validates this against the room's actual

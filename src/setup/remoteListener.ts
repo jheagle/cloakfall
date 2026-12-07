@@ -1,5 +1,5 @@
 import treeloom from 'treeloom'
-import { connectLobbySocket, createRoom, joinRoom, peekRoom, onBackToLobby, onRoomUpdate, onRoomClosed, disconnectLobbySocket, getSocketId, startGame } from '../network/lobbySocket'
+import { connectLobbySocket, createRoom, joinRoom, peekRoom, onBackToLobby, onRoomUpdate, onRoomClosed, disconnectLobbySocket, getSeatId, onReconnect, onSeatTaken, resumeSeat, startGame, storedSeat } from '../network/lobbySocket'
 import { enterRemoteGame, leaveRemoteGame } from '../network/remoteGame'
 import startMenu from './startMenu'
 import { show, update } from './showLobby'
@@ -50,6 +50,27 @@ const peekAndConfirm = async (entry: DomItem, roomCode: string): Promise<void> =
   ;(treeloom.getChildrenByName('remote-join-name', entry)[0].element as HTMLInputElement).focus()
 }
 
+/**
+ * This page was in this room before it reloaded (a pull-to-refresh, a browser that dropped the tab): take its seat
+ * back with the kept token and show the waiting room (a game on, its first push follows and shows it). A seat that's
+ * gone falls back to joining the room by its code, as a shared link does.
+ * @param menu
+ * @param entry
+ * @param roomCode
+ */
+const takeSeatBack = async (menu: DomItem, entry: DomItem, roomCode: string): Promise<void> => {
+  update(treeloom.getChildrenByClass('remote-code-status', entry)[0], { innerHTML: 'Taking your seat back...' })
+  showSubPanel(entry, 'remote-code-entry')
+  const kept = storedSeat(roomCode)
+  const answer = kept ? await resumeSeat(kept.seat.token) : { error: 'No seat kept' }
+  if ('error' in answer) {
+    await peekAndConfirm(entry, roomCode)
+    return
+  }
+  track('online-resume', 'Online: took a seat back after a reload')
+  enterWaitingRoom(menu, answer)
+}
+
 /** Show the remote entry area in place of the game-type tiles - either the Host/Join choice (no code yet, the
  * Online Multiplayer tile itself), or (a shared join link - see main.ts) straight to the Join confirm panel
  * once that code's own room has been found. */
@@ -59,7 +80,7 @@ export const showRemoteEntry = (menu: DomItem, roomCode: string = ''): void => {
   show(entry, true)
   if (roomCode) {
     // eslint-disable-next-line no-void -- marks this unawaited promise as deliberate (showRemoteEntry is not async)
-    void peekAndConfirm(entry, roomCode)
+    void (storedSeat(roomCode) ? takeSeatBack(menu, entry, roomCode) : peekAndConfirm(entry, roomCode))
     return
   }
   pendingJoinCode = null
@@ -75,12 +96,12 @@ const renderRoomState = (menu: DomItem, state: RoomState): void => {
   state.players.forEach(player => {
     treeloom.renderHtml(treeloom.createDomItem({
       nodeName: 'li',
-      attributes: { innerHTML: player.id === state.hostId ? `${htmlEscape(player.name)} (Host)` : htmlEscape(player.name) }
+      attributes: { innerHTML: `${htmlEscape(player.name)}${player.id === state.hostId ? ' (Host)' : ''}${player.connected === false ? ' (reconnecting...)' : ''}` }
     }), list)
   })
   update(treeloom.getChildrenByClass('waiting-room-name', menu)[0], { innerHTML: `Lobby: ${htmlEscape(state.roomName)}` })
   update(treeloom.getChildrenByClass('waiting-room-code', menu)[0], { innerHTML: `Room Code: ${state.roomCode}` })
-  show(treeloom.getChildrenByClass('waiting-room-host-controls', menu)[0], state.hostId === getSocketId())
+  show(treeloom.getChildrenByClass('waiting-room-host-controls', menu)[0], state.hostId === getSeatId())
   // Robots only ever fill whatever seats the room's own connected players haven't - this shrinks/grows as
   // players join or leave, so it's kept in sync here rather than set once. The server validates this again
   // either way (see lobbyServer.ts's startGame handler) - this is just so the host isn't offered a number
@@ -125,6 +146,18 @@ const leaveToPresets = (menu: DomItem, message: string = ''): void => {
  * @param root
  * @param state
  */
+/**
+ * This page lost its seat for good: it didn't come back in time, the room closed meanwhile, or another tab or device
+ * took it. Leave whatever is on screen (the game too) and show why on the Host/Join choice.
+ * @param root
+ * @param message
+ */
+const seatLost = (root: DomItem, message: string): void => {
+  leaveRemoteGame(root as DomItemRoot)
+  const menu = treeloom.getChildrenByClass('main-menu', startMenu(root as DomItemRoot).body)[0]
+  leaveToPresets(menu, message)
+}
+
 const returnToWaitingRoom = (root: DomItem, state: RoomState): void => {
   leaveRemoteGame(root as DomItemRoot)
   const menu = treeloom.getChildrenByClass('main-menu', startMenu(root as DomItemRoot).body)[0]
@@ -137,6 +170,13 @@ export const enterWaitingRoom = (menu: DomItem, state: RoomState): void => {
   keepAwake(true)
   onRoomUpdate(newState => renderRoomState(menu, newState))
   onRoomClosed(() => leaveToPresets(menu, 'The host left - room closed.'))
+  // The connection dropped and came back by itself (a phone waking, a network blip): the seat is asked for again
+  // (lobbySocket.ts). Back in the seat, the room's state is shown again (a game's own view is pushed by the server);
+  // a seat that's gone sends this page back to the menu with the reason.
+  onReconnect(answer => 'error' in answer
+    ? seatLost(treeloom.getTopParentItem(menu), `You were away too long and lost your seat. (${answer.error})`)
+    : renderRoomState(menu, answer))
+  onSeatTaken(() => seatLost(treeloom.getTopParentItem(menu), 'This game was opened in another tab or device.'))
   // The host ended (or restarted) the game from their game menu: back here, ready for the next game's first push
   onBackToLobby(newState => returnToWaitingRoom(treeloom.getTopParentItem(menu), newState))
   // Every player registers this the moment they enter the waiting room, host included - whichever one of them
