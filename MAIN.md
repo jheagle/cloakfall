@@ -67,7 +67,13 @@ curl http://localhost:3002/status
 A release has two halves that go live separately: the game page on the website (GitHub Pages) and the lobby server on
 the VPS. Do both, or online games run one version's page against another version's server.
 
-After `npx release-it --no-increment` on `main`:
+Release with `npm run release -- --no-increment` on `main` (not `npx release-it`): the script hands release-it a GitHub
+token from `gh auth token`, so it creates the GitHub Release itself instead of opening a browser URL. The Release's notes
+(what the game's "What's new" link shows) come from `scripts/release-notes.js`: the merged PRs since the last tag that
+players can see, plus one line counting dependency, tooling and docs updates. To write them by hand instead, add
+`release-notes/<version>.md` before releasing. Preview: `node scripts/release-notes.js v<last> <new>`.
+
+After the release:
 
 1. **Website copy.** The website checkout must sit next to this repo (`../joshuaheagle.local`). `npm run build` doesn't
    copy, so:

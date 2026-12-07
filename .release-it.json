@@ -8,7 +8,8 @@
   },
   "github": {
     "release": true,
-    "releaseName": "${version}"
+    "releaseName": "${version}",
+    "releaseNotes": "node scripts/release-notes.js ${latestTag} ${version}"
   },
   "npm": {
     "publish": false
