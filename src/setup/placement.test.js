@@ -85,6 +85,47 @@ describe('the placement phase', () => {
     expect(button('placement-done').disabled).toBe(false)
   })
 
+  test('placing by hand comes first: the message says how, Randomise is the shortcut (CLOA-23)', async () => {
+    await setUp()
+    button('placement-continue').click()
+    expect(message()).toMatch(/^Place your Mothership .*tap where it starts.*Or press Randomise/)
+    expect(button('placement-randomise').classList.contains('secondary')).toBe(true)
+    expect(button('placement-clear').disabled).toBe(true)
+  })
+
+  test('tapping a placed ship picks it up to place again, moved or turned (CLOA-23)', async () => {
+    const [first] = await setUp()
+    button('placement-continue').click()
+    for (const [from, to] of fleetPlacement) {
+      await place(first, from, to)
+    }
+    expect(button('placement-done').disabled).toBe(false)
+    expect(message()).toContain('Tap a placed ship to pick it up')
+    // Pick up the Scout (0,4)-(1,4): it leaves the board and is next to place
+    await click(tile(first, 1, 4), 0)
+    expect(first.shipFleet).toHaveLength(4)
+    expect(tile(first, 0, 4).hasShip).toBe(false)
+    expect(message()).toContain('Picked up your Scout')
+    expect(button('placement-done').disabled).toBe(true)
+    // Turned: now vertical, from (9,8) to (9,9)
+    await place(first, [9, 8], [9, 9])
+    expect(first.shipFleet).toHaveLength(5)
+    expect(tile(first, 9, 9).hasShip).toBe(true)
+    expect(button('placement-done').disabled).toBe(false)
+  })
+
+  test('Clear takes every ship off, to place them all again (CLOA-23)', async () => {
+    const [first] = await setUp()
+    button('placement-continue').click()
+    button('placement-randomise').click()
+    expect(button('placement-clear').disabled).toBe(false)
+    button('placement-clear').click()
+    expect(first.shipFleet).toHaveLength(0)
+    expect(treeloomMatrix.getLayerPoints(first.board, 0).some(p => treeloomMatrix.getDomItemFromPoint(p, first.board).hasShip)).toBe(false)
+    expect(message()).toContain('Mothership')
+    expect(button('placement-done').disabled).toBe(true)
+  })
+
   test('Done with ships still to place does nothing', async () => {
     const [first] = await setUp()
     button('placement-continue').click()

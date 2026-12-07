@@ -80,6 +80,21 @@
       background-color: #555
       cursor: not-allowed
 
+  // Randomise and Clear: the shortcuts, quieter than placing by hand and Done (CLOA-23)
+  button.secondary
+    background-color: transparent
+    color: white
+    border: .2rem solid #888
+
+    &:hover:not(:disabled)
+      color: #8f8
+      border-color: #8f8
+
+    &:disabled
+      color: #777
+      background-color: transparent
+      border-color: #555
+
 // The online ready-up sits under the player's own board, in the flow of the page, not stuck to the top
 .remote-placement-panel
   position: static

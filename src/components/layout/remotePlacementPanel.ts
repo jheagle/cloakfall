@@ -15,7 +15,12 @@ const remotePlacementPanel = (): DomItemConfig => ({
     { nodeName: 'p', attributes: { className: 'remote-placement-message', innerHTML: '' } },
     {
       nodeName: 'button',
-      attributes: { className: 'remote-placement-randomise', type: 'button', innerHTML: 'Randomise' },
+      attributes: { className: 'remote-placement-randomise secondary', type: 'button', innerHTML: 'Randomise' },
+      eventListeners: { click: listener('remotePlacementListener') }
+    },
+    {
+      nodeName: 'button',
+      attributes: { className: 'remote-placement-clear secondary', type: 'button', innerHTML: 'Clear', disabled: true },
       eventListeners: { click: listener('remotePlacementListener') }
     },
     {

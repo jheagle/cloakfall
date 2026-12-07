@@ -5,7 +5,8 @@ import siFunciona, { htmlEscape } from 'si-funciona'
 import { defaultShipSpecs } from './defaultFleet'
 import generateRandomFleet from './generateRandomFleet'
 import queueTimeout from '../queue'
-import { isValidPlacement, placeShip } from './placeShip'
+import { clearBoard, isValidPlacement, liftShip, placeShip } from './placeShip'
+import { placingMessage } from './placement'
 import { setStatsShown } from './placement'
 import remotePlacementPanel from '../components/layout/remotePlacementPanel'
 import remoteOrderingPanel from '../components/layout/remoteOrderingPanel'
@@ -30,6 +31,8 @@ interface RemotePlayerState {
   pending: ShipSpec[]
   start: Point | null
   ready: boolean
+  /** A one-off message for the next render (picking a ship up says so), instead of the usual one. */
+  message?: string
 }
 
 interface RemotePlacementState {
@@ -106,12 +109,12 @@ const renderPanel = (session: RemotePlacementState, player: Player): void => {
   update(child(panel, 'remote-placement-message'), {
     innerHTML: state.ready
       ? 'Ready - waiting for everyone else.'
-      : next
-        ? `Place your ${next.name} (${next.size} cells): click where it starts, then where it ends.`
-        : 'All placed. Press Ready when you are.'
+      : (state.message ?? placingMessage(next, player.shipFleet.length > 0)).replace('Press Done', 'Press Ready')
   })
+  state.message = undefined
   update(child(panel, 'remote-placement-ready'), { disabled: state.ready || state.pending.length > 0 })
   update(child(panel, 'remote-placement-randomise'), { disabled: state.ready })
+  update(child(panel, 'remote-placement-clear'), { disabled: state.ready || player.shipFleet.length === 0 })
 }
 
 /** Mark which cells a ship-in-progress could end on, same visual as local placement's own showStart. */
@@ -219,11 +222,21 @@ const placeRemoteShip = (tile: Tile, board: Board): void => {
   if (state.ready) {
     return
   }
+  const point = tile.point
+  // A tap on a placed ship (with no start chosen): pick it up to place again, moved or turned (CLOA-23)
+  if (!state.start) {
+    const lifted = liftShip(player.shipFleet, player.board, point)
+    if (lifted) {
+      state.pending.unshift(lifted)
+      state.message = `Picked up your ${lifted.name}. Tap where it starts, then where it ends.`
+      renderPanel(session, player)
+      return
+    }
+  }
   const next = state.pending[0]
   if (!next) {
     return
   }
-  const point = tile.point
   if (!state.start) {
     state.start = point
     showStart(player, point, next.size)
@@ -347,12 +360,24 @@ export const randomiseRemoteShips = (player: Player): void => {
   if (state.ready) {
     return
   }
-  treeloomMatrix.getLayerPoints(player.board, 0).forEach(p => {
-    const tile = treeloomMatrix.getDomItemFromPoint(p, player.board) as unknown as DomItem
-    treeloom.updateElement(labelTile(siFunciona.mergeObjectsMutable(tile, { hasShip: false, attributes: { style: { backgroundColor: '' } } }) as DomItem))
-  })
+  clearBoard(player.board)
   player.shipFleet = generateRandomFleet(defaultShipSpecs, player.board, true)
   state.pending = []
+  state.start = null
+  renderPanel(session, player)
+}
+
+/** The Clear button: takes every ship off this player's board, to place them all again (CLOA-23). */
+export const clearRemoteShips = (player: Player): void => {
+  const session = activeSession(player as unknown as DomItem)
+  const state = session.playerState.get(player) as RemotePlayerState
+  if (state.ready) {
+    return
+  }
+  clearBoard(player.board)
+  showStart(player, null, 0)
+  player.shipFleet = []
+  state.pending = [...defaultShipSpecs]
   state.start = null
   renderPanel(session, player)
 }
