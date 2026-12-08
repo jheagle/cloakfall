@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { OWN_BOARD_EVENT, SHOT_ALERT_MS, boardToShow, inPlay, initialBarState, installPlayerBar, nextBarState, oneBoardCss, PHONE_MEDIA, readPlayers } from './playerBar'
+import { FLEET_LIST_MEDIA, NO_FLEET_LIST_MEDIA, OWN_BOARD_EVENT, SHOT_ALERT_MS, boardToShow, inPlay, initialBarState, installPlayerBar, nextBarState, oneBoardCss, PHONE_MEDIA, readPlayers } from './playerBar'
 
 const player = (index, overrides = {}) => ({
   index,
@@ -110,6 +110,13 @@ describe('oneBoardCss', () => {
 
   test('a phone held sideways (short, however wide) gets the phone layout too', () => {
     expect(PHONE_MEDIA).toBe('(max-width: 759px), (max-height: 500px)')
+  })
+
+  test('the opponent\'s fleet list shows on a phone with room under the board, and is hidden otherwise (CLOA-39)', () => {
+    const css = oneBoardCss(1)
+    expect(FLEET_LIST_MEDIA).toBe('(max-width: 759px) and (min-height: 640px)')
+    expect(css).toContain(`@media ${NO_FLEET_LIST_MEDIA} {\n  main.game > .boards > .player:not(.role-own) > .player-stats > ul { display: none; }`)
+    expect(NO_FLEET_LIST_MEDIA).toBe('(max-height: 500px), (max-width: 759px) and (max-height: 639px)')
   })
 
   test('nothing to hide when there is no board to choose', () => {
@@ -455,6 +462,27 @@ describe('installPlayerBar', () => {
       shoot(main, 0, 'hit', { name: 'Scout', hits: 2, size: 2 })
       await nextFrame()
       expect(announced()).toBe('Your Scout was sunk')
+    })
+
+    test('the viewer\'s own entry names the ship and shows its pips; crossed out when it sinks (CLOA-39)', async () => {
+      const { main, nav } = await setUp([{ role: 'own', name: 'Ann' }, { role: 'target', name: 'Bob', turn: 'attacker' }])
+      const own = () => nav.querySelector('.player-bar-entry.is-own')
+      shoot(main, 0, 'hit', { name: 'Dreadnought', hits: 2, size: 4 })
+      await nextFrame()
+      expect(own().querySelector('.player-bar-alert').textContent).toBe('Dreadnought')
+      expect(own().querySelectorAll('.player-bar-pip')).toHaveLength(4)
+      expect(own().querySelectorAll('.player-bar-pip.is-hit')).toHaveLength(2)
+      expect(own().querySelector('.player-bar-pips').classList.contains('is-sunk')).toBe(false)
+      shoot(main, 0, 'hit', { name: 'Scout', hits: 2, size: 2 })
+      await nextFrame()
+      expect(own().querySelector('.player-bar-alert').textContent).toBe('Sunk: Scout')
+      expect(own().querySelectorAll('.player-bar-pip.is-hit')).toHaveLength(2)
+      expect(own().querySelector('.player-bar-pips').classList.contains('is-sunk')).toBe(true)
+      // A miss: words only
+      shoot(main, 0, 'miss')
+      await nextFrame()
+      expect(own().querySelector('.player-bar-alert').textContent).toBe('Miss')
+      expect(own().querySelectorAll('.player-bar-pip')).toHaveLength(0)
     })
 
     test('the struck player\'s entry says "Hit" or "Miss" for a moment, then goes back', async () => {

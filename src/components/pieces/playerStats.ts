@@ -1,6 +1,6 @@
 import { getHintSetting } from '../../setup/gameOptions'
 import type { DomItem, DomItemConfig } from 'treeloom/dist/domItem/types'
-import type { Player } from '../../types'
+import type { Player, Ship } from '../../types'
 import { htmlEscape } from 'si-funciona'
 
 /**
@@ -10,6 +10,26 @@ import { htmlEscape } from 'si-funciona'
  * everyone else's view).
  */
 export const PLAYER_CONTROLS_CLASS = 'player-controls'
+
+/**
+ * How many of a ship's parts are hit, from its health (status is the share of parts not hit).
+ * @param ship
+ */
+export const shipHits = (ship: Pick<Ship, 'status' | 'parts'>): number => Math.round(ship.parts.length * (100 - ship.status) / 100)
+
+/**
+ * One ship's line in a fleet list: its name, then one pip per part, hit ones marked (CLOA-39). A sunk ship's line is
+ * crossed out (the is-sunk class). The pips are drawn by CSS, so a screen reader hears the words in the hidden span.
+ * @param ship
+ */
+export const shipLine = (ship: Pick<Ship, 'name' | 'status' | 'parts'>): string => {
+  const size = ship.parts.length
+  const hits = shipHits(ship)
+  const pips = Array.from({ length: size }, (_, i) => `<span class="ship-pip${i < hits ? ' is-hit' : ''}"></span>`).join('')
+  const words = hits >= size ? 'sunk' : `${hits} of ${size} hit`
+  return `<strong>${htmlEscape(ship.name)}</strong> <span class="ship-pips" aria-hidden="true">${pips}</span>` +
+    `<span class="visually-hidden">: ${words}</span>`
+}
 
 /**
  * The defined attributes for each player. The name and status run across the top; the player's checkboxes are stacked
@@ -81,7 +101,8 @@ const playerStats = (player: Player, status: string = '', item: DomItem = player
         children: player.shipFleet.map(ship => ({
           nodeName: 'li',
           attributes: {
-            innerHTML: `<strong>${ship.name} (${ship.parts.length}):</strong> ${Math.round(ship.status * 100) / 100}%`
+            className: ship.status <= 0 ? 'ship-line is-sunk' : 'ship-line',
+            innerHTML: shipLine(ship)
           }
         }))
       }

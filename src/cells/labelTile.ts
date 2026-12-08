@@ -20,12 +20,18 @@ const colourWords: Record<string, string> = {
 export const coordinateName = (point: { x: number, y: number }): string => `${String.fromCharCode(65 + point.x)}${point.y + 1}`
 
 /**
- * A tile's accessible name: its coordinate, then what its colour shows, e.g. "B4", "B4, miss", "C7, hit".
+ * A tile's accessible name: its coordinate, then what its colour shows, e.g. "B4", "B4, miss", "C7, hit", and for a
+ * named hit its ship: "C7, hit, Cruiser" or "C7, hit, Cruiser, sunk".
  * @param tile
  */
 export const tileLabel = (tile: Tile): string => {
-  const colour = (tile.attributes as { style?: { backgroundColor?: string } } | undefined)?.style?.backgroundColor ?? ''
-  return [coordinateName(tile.point), colourWords[colour]].filter(Boolean).join(', ')
+  const attributes = (tile.attributes ?? {}) as { style?: { backgroundColor?: string }, 'data-ship'?: string, 'data-sunk'?: string }
+  const words = colourWords[attributes.style?.backgroundColor ?? '']
+  // A hit names its ship once it is shown as hit (attackFleet.ts's nameHitShip, markSunk): public by then (CLOA-39)
+  const ship = words === 'hit' && attributes['data-ship']
+    ? `${attributes['data-ship']}${attributes['data-sunk'] === 'true' ? ', sunk' : ''}`
+    : ''
+  return [coordinateName(tile.point), words, ship].filter(Boolean).join(', ')
 }
 
 /**

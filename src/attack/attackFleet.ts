@@ -4,6 +4,8 @@ import getAttackLock from './attackLock'
 import setHit from '../cells/setHit'
 import updatePlayerStats from './updatePlayerStats'
 import updateScore from './updateScore'
+import labelTile from '../cells/labelTile'
+import type { DomItem } from 'treeloom/dist/domItem/types'
 import type { Player, Ship, Tile } from '../types'
 
 /**
@@ -19,6 +21,24 @@ export const nameHitShip = (cell: Tile, ship: Ship): void => {
   cell.attributes['data-ship'] = ship.name
   cell.attributes['data-ship-hits'] = String(ship.parts.filter(part => part.isHit).length)
   cell.attributes['data-ship-size'] = String(ship.parts.length)
+  // The board shows the initial on the cell (matrix.sass; M, D, P, C and S are unique in the default fleet), so a
+  // hit says which ship without a colour (CLOA-39)
+  cell.attributes['data-ship-initial'] = ship.name.charAt(0).toUpperCase()
+}
+
+/**
+ * Give every cell of a ship that just sank the sunk look (matrix.sass's [data-sunk]): every part is hit by then, so
+ * this reveals nothing new, only which hits belong together (CLOA-39).
+ * @param ship the ship that sank
+ * @param except a cell rendered by its own path (the one just hit: configureHtml renders it, after a pause for a robot)
+ */
+export const markSunk = (ship: Ship, except?: Tile): void => {
+  ship.parts.forEach(part => {
+    part.attributes['data-sunk'] = 'true'
+    if (part !== except && part.element) {
+      treeloom.updateElement(labelTile(part) as unknown as DomItem)
+    }
+  })
 }
 
 /**
@@ -60,10 +80,18 @@ const attackFleet = (target: Tile): Player[] => {
   if (hitShip) {
     // TS cannot track the reassignment inside the map() callback above, hitShip is really a Ship here
     const theHitShip = hitShip as unknown as Ship
-    player = updatePlayerStats(player, `${Math.round(player.status * 100) / 100}%`)
     nameHitShip(hitCell, theHitShip)
     // Check if the hit ship was sunk
     sunkShip = theHitShip.status <= 0 ? theHitShip.parts.length : 0
+    if (sunkShip) {
+      markSunk(theHitShip, hitCell)
+    }
+    // A human's shot was rendered by setHit before it was named: render it again with its ship (a robot's shot is
+    // rendered after its pause, by then named)
+    if (hitCell.element && hitCell.attributes['data-shot']) {
+      treeloom.updateElement(labelTile(hitCell) as unknown as DomItem)
+    }
+    player = updatePlayerStats(player, `${Math.round(player.status * 100) / 100}%`)
   }
   return updateScore(hitCell.hasShip, sunkShip, players)
 }
