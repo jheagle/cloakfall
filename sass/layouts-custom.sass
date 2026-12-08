@@ -553,12 +553,45 @@ body.has-turn-banner main.game > .boards
 // stands out (on the viewer's own entry most of all); a miss is quieter.
 .player-bar
   .player-bar-alert
+    display: flex
+    align-items: center
+    gap: .5rem
+    max-width: 100%
     font-size: 1.2rem
     font-weight: 700
     text-transform: uppercase
 
+    &:has(.player-bar-alert-text:empty)
+      display: none
+
+  .player-bar-alert-text
+    min-width: 0
+    overflow: hidden
+    text-overflow: ellipsis
+    white-space: nowrap
+
+  // The struck ship's pips on the viewer's own entry (CLOA-39): a block per part, hit ones filled with a cross, the
+  // row crossed out when it sinks
+  .player-bar-pips
+    display: inline-flex
+    flex: none
+    gap: .2rem
+
     &:empty
       display: none
+
+    &.is-sunk
+      background: linear-gradient(transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px))
+
+  .player-bar-pip
+    width: .8rem
+    height: .8rem
+    box-sizing: border-box
+    border: 2px solid currentColor
+    border-radius: 2px
+
+    &.is-hit
+      background-color: currentColor
 
   .player-bar-entry.was-hit
     border-color: #ff8a3d

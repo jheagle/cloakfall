@@ -88,7 +88,7 @@ describe('setup: each board and fleet', () => {
       expect(player.children[2]).toBe(player.board)
       const text = player.playerStats.element.textContent
       expect(text).toContain(player.name)
-      fleetNames.forEach((name, i) => expect(text).toContain(`${name} (${fleetSizes[i]}): 100%`))
+      fleetNames.forEach((name, i) => expect(text).toContain(`${name} : 0 of ${fleetSizes[i]} hit`))
     })
   })
 

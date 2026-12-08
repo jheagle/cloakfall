@@ -135,8 +135,12 @@ describe('ship and player health', () => {
   test('the stats panel shows the new health', async () => {
     const { players: [one, two] } = await twoHumans()
     await click(two.shipFleet[0].parts[0])
-    expect(two.playerStats.element.textContent).toContain('Mothership (5): 80%')
-    expect(two.playerStats.element.textContent).toContain('Dreadnought (4): 100%')
+    expect(two.playerStats.element.textContent).toContain('Mothership : 1 of 5 hit')
+    expect(two.playerStats.element.textContent).toContain('Dreadnought : 0 of 4 hit')
+    // One pip per part, the hit one marked (CLOA-39)
+    const mothership = two.playerStats.element.querySelector('li')
+    expect(mothership.querySelectorAll('.ship-pip')).toHaveLength(5)
+    expect(mothership.querySelectorAll('.ship-pip.is-hit')).toHaveLength(1)
     // The player whose turn it is shows ATTACKER instead of their health, and goes back to a percentage afterwards
     expect(two.playerStats.element.textContent).toContain('Player 2: ATTACKER')
     expect(one.playerStats.element.textContent).toContain('Player 1: 100%')
@@ -215,5 +219,36 @@ describe('naming the ship you hit (CLOA-22)', () => {
     expect(named).toHaveLength(1)
     expect(named[0].isHit).toBe(true)
     expect(named[0].attributes['data-ship']).toBe(cell.attributes['data-ship'])
+  })
+})
+
+describe('damage you can see (CLOA-39)', () => {
+  test('a hit cell carries its ship\'s initial, on the page too', async () => {
+    const { players: [, two] } = await twoHumans()
+    const cell = two.shipFleet[3].parts[0]
+    await click(cell)
+    expect(cell.attributes['data-ship-initial']).toBe('C')
+    expect(cell.element.dataset.shipInitial).toBe('C')
+  })
+
+  test('when a ship sinks, every one of its cells gets the sunk look; until then none do', async () => {
+    const { players } = await twoHumans()
+    const [one, two] = players
+    const scout = two.shipFleet[4]
+    await click(scout.parts[0])
+    expect(scout.parts[0].element.dataset.sunk).toBeUndefined()
+    await click(unhitWaterCells(one)[0])
+    await click(scout.parts[1])
+    scout.parts.forEach(part => {
+      expect(part.element.dataset.sunk).toBe('true')
+      expect(part.element.getAttribute('aria-label')).toMatch(/, hit, Scout, sunk$/)
+    })
+    // The fleet list crosses it out
+    const lines = two.playerStats.element.querySelectorAll('li')
+    expect(lines[4].classList.contains('is-sunk')).toBe(true)
+    expect(lines[4].textContent).toContain('Scout : sunk')
+    expect(lines[0].classList.contains('is-sunk')).toBe(false)
+    // Nothing else on the board looks sunk
+    expect(hitCells(two).filter(cell => cell.element.dataset.sunk).length).toBe(2)
   })
 })
