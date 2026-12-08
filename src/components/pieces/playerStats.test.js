@@ -3,7 +3,7 @@
  */
 
 import treeloom from 'treeloom'
-import playerStats from './playerStats'
+import playerStats, { shipHits } from './playerStats'
 
 describe('playerStats', () => {
   // player is a bare object here, not a real DomItem attached to any root (same as buildPlayers' first call), so
@@ -40,12 +40,27 @@ describe('playerStats', () => {
     expect(stats.children[0].attributes.innerHTML).toBe('<strong style="color: #ff6b6b">&lt;img src=x onerror=a()&gt;</strong>: 90%')
   })
 
-  test('each ship line has its name, size and status rounded to two places', () => {
+  test('each ship line has its name and a pip per part, the hit ones marked, with the count in words (CLOA-39)', () => {
     const lines = shipList(playerStats(player, '', root)).children.map(item => item.attributes.innerHTML)
+    const pip = '<span class="ship-pip"></span>'
+    const hit = '<span class="ship-pip is-hit"></span>'
     expect(lines).toEqual([
-      '<strong>Mothership (5):</strong> 80%',
-      '<strong>Scout (2):</strong> 33.33%'
+      `<strong>Mothership</strong> <span class="ship-pips" aria-hidden="true">${hit}${pip}${pip}${pip}${pip}</span><span class="visually-hidden">: 1 of 5 hit</span>`,
+      `<strong>Scout</strong> <span class="ship-pips" aria-hidden="true">${hit}${pip}</span><span class="visually-hidden">: 1 of 2 hit</span>`
     ])
+  })
+
+  test('a sunk ship\'s line is crossed out and says so', () => {
+    const [line] = shipList(playerStats({ ...player, shipFleet: [{ name: 'Scout', status: 0, parts: [1, 2] }] }, '', root)).children
+    expect(line.attributes.className).toBe('ship-line is-sunk')
+    expect(line.attributes.innerHTML).toContain(': sunk</span>')
+    expect(shipList(playerStats(player, '', root)).children[0].attributes.className).toBe('ship-line')
+  })
+
+  test('shipHits counts the hit parts from the health', () => {
+    expect(shipHits({ status: 80, parts: [1, 2, 3, 4, 5] })).toBe(1)
+    expect(shipHits({ status: 100 / 3, parts: [1, 2, 3] })).toBe(2)
+    expect(shipHits({ status: 0, parts: [1, 2] })).toBe(2)
   })
 
   test('a human has the heat-hint checkbox, a robot does not', () => {

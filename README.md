@@ -194,6 +194,13 @@ for every board, so it gets the phone layout as well.</p>
 <dd><p>The media query for the phone layout: one opponent&#39;s board at a time, and the viewer&#39;s own in a drawer. The
 stylesheets use the same numbers (layouts-custom.sass).</p>
 </dd>
+<dt><a href="#FLEET_LIST_MEDIA">FLEET_LIST_MEDIA</a></dt>
+<dd><p>Phones with room under the opponent&#39;s board for its fleet list (CLOA-39): upright and at least 640px tall. Shorter
+phones, and any held sideways, give that room to the board, so the list is hidden there (the bar names hits).</p>
+</dd>
+<dt><a href="#NO_FLEET_LIST_MEDIA">NO_FLEET_LIST_MEDIA</a></dt>
+<dd><p>The phones that are not FLEET_LIST_MEDIA: held sideways, or upright but shorter than 640px.</p>
+</dd>
 <dt><a href="#SHOT_ALERT_MS">SHOT_ALERT_MS</a></dt>
 <dd><p>How long a player&#39;s entry says &quot;Hit&quot; / &quot;Miss&quot; after a shot lands on their board.</p>
 </dd>
@@ -446,7 +453,7 @@ what the viewer chose.</p>
 </dd>
 <dt><a href="#oneBoardCss">oneBoardCss(shown)</a></dt>
 <dd><p>The stylesheet that shows one opponent&#39;s board on a phone (narrow, or short: held sideways): every other player&#39;s board but the viewer&#39;s own
-is hidden, the boards&#39; own stats lists give way to the bar, and another player&#39;s own controls (their sensor-scan
+is hidden, the boards&#39; own stats lists give way to the bar unless there is room for them (FLEET_LIST_MEDIA), and another player&#39;s own controls (their sensor-scan
 box, in local multiplayer) aren&#39;t shown on their board.</p>
 </dd>
 <dt><a href="#statusText">statusText()</a></dt>
@@ -466,6 +473,16 @@ player and then updated in place (updateEntry).</p>
 <dt><a href="#shotAlertText">shotAlertText(alert)</a></dt>
 <dd><p>What a player&#39;s entry says for a shot that just landed on their board: &quot;Miss&quot;, or the ship a hit struck and its hits
 so far (&quot;Hit: Cruiser 1/3&quot;), &quot;Sunk: Cruiser&quot; for the hit that sinks it, or just &quot;Hit&quot; when the cell names no ship.</p>
+</dd>
+<dt><a href="#ownShotAlert">ownShotAlert(alert)</a></dt>
+<dd><p>The viewer&#39;s own entry says which of their ships was hit and shows its pips (a block per part, hit ones marked)
+rather than a count: &quot;Cruiser&quot; then the pips, &quot;Sunk: Cruiser&quot; with them crossed out. Other entries keep the
+words alone (shotAlertText). Returns the words and the number of pips to mark hit, of how many (none for a miss or
+an unnamed hit).</p>
+</dd>
+<dt><a href="#setPips">setPips(pips, hits, size)</a></dt>
+<dd><p>Show a ship&#39;s pips in an entry&#39;s alert: one span per part, the first <code>hits</code> of them marked (is-hit), and the whole
+row crossed out once every part is hit (is-sunk). Rebuilt only when the counts change.</p>
 </dd>
 <dt><a href="#ownShotAnnouncement">ownShotAnnouncement(alert)</a></dt>
 <dd><p>What a screen reader hears when a shot lands on the viewer&#39;s own fleet (their board may be out of sight in its
@@ -1413,6 +1430,13 @@ its real point when the board is built.</p>
 <dt><a href="#ship">ship(name)</a></dt>
 <dd><p>Store properties of a ship which includes an array of all associated ship tiles.</p>
 </dd>
+<dt><a href="#shipHits">shipHits(ship)</a></dt>
+<dd><p>How many of a ship&#39;s parts are hit, from its health (status is the share of parts not hit).</p>
+</dd>
+<dt><a href="#shipLine">shipLine(ship)</a></dt>
+<dd><p>One ship&#39;s line in a fleet list: its name, then one pip per part, hit ones marked (CLOA-39). A sunk ship&#39;s line is
+crossed out (the is-sunk class). The pips are drawn by CSS, so a screen reader hears the words in the hidden span.</p>
+</dd>
 <dt><a href="#playerStats">playerStats(player, status, item)</a></dt>
 <dd><p>The defined attributes for each player. The name and status run across the top; the player&#39;s checkboxes are stacked
 on the left, and the ship list is on the right.</p>
@@ -1497,7 +1521,8 @@ only the parts not yet hit change.</p>
 <dd><p>A tile&#39;s coordinate as players call it: the column as a letter, the row as a number, so (0, 0) is A1 and (9, 9) J10.</p>
 </dd>
 <dt><a href="#tileLabel">tileLabel(tile)</a></dt>
-<dd><p>A tile&#39;s accessible name: its coordinate, then what its colour shows, e.g. &quot;B4&quot;, &quot;B4, miss&quot;, &quot;C7, hit&quot;.</p>
+<dd><p>A tile&#39;s accessible name: its coordinate, then what its colour shows, e.g. &quot;B4&quot;, &quot;B4, miss&quot;, &quot;C7, hit&quot;, and for a
+named hit its ship: &quot;C7, hit, Cruiser&quot; or &quot;C7, hit, Cruiser, sunk&quot;.</p>
 </dd>
 <dt><a href="#labelTile">labelTile(tile)</a></dt>
 <dd><p>Set a tile&#39;s accessible name from what it currently shows (call it before updateElement, so the element gets it).</p>
@@ -1607,6 +1632,10 @@ hit cell carries these, and a hit is public: ship names and sizes are public fle
 sends them to everyone, network/redactGameState.ts), and a hit cell is sent as it is, so this never reveals where an
 unhit part is.</p>
 </dd>
+<dt><a href="#markSunk">markSunk(ship, except)</a></dt>
+<dd><p>Give every cell of a ship that just sank the sunk look (matrix.sass&#39;s [data-sunk]): every part is hit by then, so
+this reveals nothing new, only which hits belong together (CLOA-39).</p>
+</dd>
 <dt><a href="#attackFleet">attackFleet(target)</a></dt>
 <dd><p>Perform attack on an enemy board / cell</p>
 </dd>
@@ -1706,6 +1735,19 @@ for every board, so it gets the phone layout as well.
 ## PHONE\_MEDIA
 The media query for the phone layout: one opponent's board at a time, and the viewer's own in a drawer. The
 stylesheets use the same numbers (layouts-custom.sass).
+
+**Kind**: global variable  
+<a name="FLEET_LIST_MEDIA"></a>
+
+## FLEET\_LIST\_MEDIA
+Phones with room under the opponent's board for its fleet list (CLOA-39): upright and at least 640px tall. Shorter
+phones, and any held sideways, give that room to the board, so the list is hidden there (the bar names hits).
+
+**Kind**: global variable  
+<a name="NO_FLEET_LIST_MEDIA"></a>
+
+## NO\_FLEET\_LIST\_MEDIA
+The phones that are not FLEET_LIST_MEDIA: held sideways, or upright but shorter than 640px.
 
 **Kind**: global variable  
 <a name="SHOT_ALERT_MS"></a>
@@ -2250,7 +2292,7 @@ Read the players from the rendered page: .boards' .player children, with their s
 
 ## oneBoardCss(shown)
 The stylesheet that shows one opponent's board on a phone (narrow, or short: held sideways): every other player's board but the viewer's own
-is hidden, the boards' own stats lists give way to the bar, and another player's own controls (their sensor-scan
+is hidden, the boards' own stats lists give way to the bar unless there is room for them (FLEET_LIST_MEDIA), and another player's own controls (their sensor-scan
 box, in local multiplayer) aren't shown on their board.
 
 **Kind**: global function  
@@ -2302,6 +2344,34 @@ so far ("Hit: Cruiser 1/3"), "Sunk: Cruiser" for the hit that sinks it, or just 
 | Param |
 | --- |
 | alert | 
+
+<a name="ownShotAlert"></a>
+
+## ownShotAlert(alert)
+The viewer's own entry says which of their ships was hit and shows its pips (a block per part, hit ones marked)
+rather than a count: "Cruiser" then the pips, "Sunk: Cruiser" with them crossed out. Other entries keep the
+words alone (shotAlertText). Returns the words and the number of pips to mark hit, of how many (none for a miss or
+an unnamed hit).
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| alert | 
+
+<a name="setPips"></a>
+
+## setPips(pips, hits, size)
+Show a ship's pips in an entry's alert: one span per part, the first `hits` of them marked (is-hit), and the whole
+row crossed out once every part is hit (is-sunk). Rebuilt only when the counts change.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| pips | 
+| hits | 
+| size | 
 
 <a name="ownShotAnnouncement"></a>
 
@@ -4782,6 +4852,29 @@ Store properties of a ship which includes an array of all associated ship tiles.
 | --- |
 | name | 
 
+<a name="shipHits"></a>
+
+## shipHits(ship)
+How many of a ship's parts are hit, from its health (status is the share of parts not hit).
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| ship | 
+
+<a name="shipLine"></a>
+
+## shipLine(ship)
+One ship's line in a fleet list: its name, then one pip per part, hit ones marked (CLOA-39). A sunk ship's line is
+crossed out (the is-sunk class). The pips are drawn by CSS, so a screen reader hears the words in the hidden span.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| ship | 
+
 <a name="playerStats"></a>
 
 ## playerStats(player, status, item)
@@ -5009,7 +5102,8 @@ A tile's coordinate as players call it: the column as a letter, the row as a num
 <a name="tileLabel"></a>
 
 ## tileLabel(tile)
-A tile's accessible name: its coordinate, then what its colour shows, e.g. "B4", "B4, miss", "C7, hit".
+A tile's accessible name: its coordinate, then what its colour shows, e.g. "B4", "B4, miss", "C7, hit", and for a
+named hit its ship: "C7, hit, Cruiser" or "C7, hit, Cruiser, sunk".
 
 **Kind**: global function  
 
@@ -5349,6 +5443,19 @@ unhit part is.
 | --- | --- |
 | cell | the cell just hit |
 | ship | the ship it belongs to |
+
+<a name="markSunk"></a>
+
+## markSunk(ship, except)
+Give every cell of a ship that just sank the sunk look (matrix.sass's [data-sunk]): every part is hit by then, so
+this reveals nothing new, only which hits belong together (CLOA-39).
+
+**Kind**: global function  
+
+| Param | Description |
+| --- | --- |
+| ship | the ship that sank |
+| except | a cell rendered by its own path (the one just hit: configureHtml renders it, after a pause for a robot) |
 
 <a name="attackFleet"></a>
 

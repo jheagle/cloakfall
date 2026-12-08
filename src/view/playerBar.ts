@@ -27,6 +27,13 @@ export const ONE_BOARD_MAX_HEIGHT_PX = 500
  * stylesheets use the same numbers (layouts-custom.sass). */
 export const PHONE_MEDIA = `(max-width: ${ONE_BOARD_MAX_WIDTH_PX}px), (max-height: ${ONE_BOARD_MAX_HEIGHT_PX}px)`
 
+/** Phones with room under the opponent's board for its fleet list (CLOA-39): upright and at least 640px tall. Shorter
+ * phones, and any held sideways, give that room to the board, so the list is hidden there (the bar names hits). */
+export const FLEET_LIST_MEDIA = `(max-width: ${ONE_BOARD_MAX_WIDTH_PX}px) and (min-height: 640px)`
+
+/** The phones that are not FLEET_LIST_MEDIA: held sideways, or upright but shorter than 640px. */
+export const NO_FLEET_LIST_MEDIA = `(max-height: ${ONE_BOARD_MAX_HEIGHT_PX}px), (max-width: ${ONE_BOARD_MAX_WIDTH_PX}px) and (max-height: 639px)`
+
 /** How long a player's entry says "Hit" / "Miss" after a shot lands on their board. */
 export const SHOT_ALERT_MS = 2500
 
@@ -166,7 +173,7 @@ export const readPlayers = (main: Element): BarPlayer[] => {
 
 /**
  * The stylesheet that shows one opponent's board on a phone (narrow, or short: held sideways): every other player's board but the viewer's own
- * is hidden, the boards' own stats lists give way to the bar, and another player's own controls (their sensor-scan
+ * is hidden, the boards' own stats lists give way to the bar unless there is room for them (FLEET_LIST_MEDIA), and another player's own controls (their sensor-scan
  * box, in local multiplayer) aren't shown on their board.
  * @param shown
  */
@@ -174,8 +181,10 @@ export const oneBoardCss = (shown: number | null): string => shown === null
   ? ''
   : `@media ${PHONE_MEDIA} {
   main.game > .boards > .player:not(.role-own):not(:nth-child(${shown + 1})) { display: none !important; }
-  main.game > .boards > .player:not(.role-own) > .player-stats > ul,
   main.game > .boards > .player:not(.role-own) > .player-stats > .player-controls { display: none; }
+}
+@media ${NO_FLEET_LIST_MEDIA} {
+  main.game > .boards > .player:not(.role-own) > .player-stats > ul { display: none; }
 }`
 
 /** The words for a player's status in the bar. */
@@ -219,6 +228,14 @@ const createEntry = (player: BarPlayer, actions: BarActions): HTMLLIElement => {
     entry.append(span)
   }
   setText(entry.querySelector('.player-bar-turn')!, 'firing')
+  // The alert holds its words and, on the viewer's own entry, the struck ship's pips (CLOA-39)
+  const alert = entry.querySelector('.player-bar-alert')!
+  const words = document.createElement('span')
+  words.className = 'player-bar-alert-text'
+  const pips = document.createElement('span')
+  pips.className = 'player-bar-pips'
+  pips.setAttribute('aria-hidden', 'true')
+  alert.append(words, pips)
   entry.addEventListener('click', () => player.own ? actions.toggleOwn() : actions.choose(player.index))
   item.append(entry)
   return item
@@ -259,6 +276,43 @@ export const shotAlertText = (alert?: ShotAlert): string => {
 }
 
 /**
+ * The viewer's own entry says which of their ships was hit and shows its pips (a block per part, hit ones marked)
+ * rather than a count: "Cruiser" then the pips, "Sunk: Cruiser" with them crossed out. Other entries keep the
+ * words alone (shotAlertText). Returns the words and the number of pips to mark hit, of how many (none for a miss or
+ * an unnamed hit).
+ * @param alert
+ */
+export const ownShotAlert = (alert?: ShotAlert): { text: string, hits: number, size: number } => {
+  const ship = alert?.result === 'hit' ? alert.ship : undefined
+  if (!ship) {
+    return { text: shotAlertText(alert), hits: 0, size: 0 }
+  }
+  // No "Hit:" before the name: the flash and the pips say it, and long names fit a narrow phone (Joshua, 2026-12-07)
+  return { text: ship.hits >= ship.size ? `Sunk: ${ship.name}` : ship.name, hits: ship.hits, size: ship.size }
+}
+
+/**
+ * Show a ship's pips in an entry's alert: one span per part, the first `hits` of them marked (is-hit), and the whole
+ * row crossed out once every part is hit (is-sunk). Rebuilt only when the counts change.
+ * @param pips
+ * @param hits
+ * @param size
+ */
+const setPips = (pips: HTMLElement, hits: number, size: number): void => {
+  const key = `${hits}/${size}`
+  if (pips.dataset.key === key) {
+    return
+  }
+  pips.dataset.key = key
+  pips.classList.toggle('is-sunk', size > 0 && hits >= size)
+  pips.replaceChildren(...Array.from({ length: size }, (_, i) => {
+    const pip = document.createElement('span')
+    pip.className = i < hits ? 'player-bar-pip is-hit' : 'player-bar-pip'
+    return pip
+  }))
+}
+
+/**
  * What a screen reader hears when a shot lands on the viewer's own fleet (their board may be out of sight in its
  * drawer): which ship was hit and how badly, or that it sank.
  * @param alert
@@ -287,7 +341,14 @@ const updateEntry = (item: HTMLLIElement, player: BarPlayer, shown: number | nul
   const [name, status, turn, alertText] = Array.from(entry.children) as HTMLElement[]
   entry.classList.toggle('was-hit', alert?.result === 'hit')
   entry.classList.toggle('was-missed', alert?.result === 'miss')
-  setText(alertText, shotAlertText(alert))
+  const [alertWords, alertPips] = Array.from(alertText.children) as HTMLElement[]
+  if (player.own) {
+    const own = ownShotAlert(alert)
+    setText(alertWords, own.text)
+    setPips(alertPips, own.hits, own.size)
+  } else {
+    setText(alertWords, shotAlertText(alert))
+  }
   if (entry.style.getPropertyValue('--player-colour') !== player.colour) {
     entry.style.setProperty('--player-colour', player.colour)
   }
