@@ -369,7 +369,7 @@ const updateEntry = (item: HTMLLIElement, player: BarPlayer, shown: number | nul
 }
 
 /**
- * Show one entry per player: the entries are rebuilt only when the players themselves change (a new game, or whose
+ * Show one entry per player, the viewer's own first: the entries are rebuilt only when the players themselves change (a new game, or whose
  * own entry it is, as in local multiplayer); otherwise each is updated in place, so a turn change touches a few
  * texts and attributes rather than the whole bar.
  * @param list
@@ -379,7 +379,10 @@ const updateEntry = (item: HTMLLIElement, player: BarPlayer, shown: number | nul
  * @param actions
  * @param alerts shots that just landed, by player id (shotWatcher.ts)
  */
-const renderBar = (list: HTMLElement, players: BarPlayer[], shown: number | null, ownOpen: boolean | null, actions: BarActions, alerts: Map<string, ShotAlert> = new Map()): void => {
+const renderBar = (list: HTMLElement, seated: BarPlayer[], shown: number | null, ownOpen: boolean | null, actions: BarActions, alerts: Map<string, ShotAlert> = new Map()): void => {
+  // The viewer's own entry always comes first, whatever their seat, so the tab to their own board stays in one place
+  // (CLOA-47); the opponents follow in seat order
+  const players = [...seated.filter(player => player.own), ...seated.filter(player => !player.own)]
   const items = Array.from(list.children) as HTMLLIElement[]
   const same = items.length === players.length &&
     players.every((player, i) => items[i].dataset.index === String(player.index) && items[i].dataset.own === String(player.own))
