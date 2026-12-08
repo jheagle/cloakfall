@@ -194,6 +194,13 @@ for every board, so it gets the phone layout as well.</p>
 <dd><p>The media query for the phone layout: one opponent&#39;s board at a time, and the viewer&#39;s own in a drawer. The
 stylesheets use the same numbers (layouts-custom.sass).</p>
 </dd>
+<dt><a href="#FLEET_LIST_MEDIA">FLEET_LIST_MEDIA</a></dt>
+<dd><p>Phones with room under the opponent&#39;s board for its fleet list (CLOA-39): upright and at least 640px tall. Shorter
+phones, and any held sideways, give that room to the board, so the list is hidden there (the bar names hits).</p>
+</dd>
+<dt><a href="#NO_FLEET_LIST_MEDIA">NO_FLEET_LIST_MEDIA</a></dt>
+<dd><p>The phones that are not FLEET_LIST_MEDIA: held sideways, or upright but shorter than 640px.</p>
+</dd>
 <dt><a href="#SHOT_ALERT_MS">SHOT_ALERT_MS</a></dt>
 <dd><p>How long a player&#39;s entry says &quot;Hit&quot; / &quot;Miss&quot; after a shot lands on their board.</p>
 </dd>
@@ -446,7 +453,7 @@ what the viewer chose.</p>
 </dd>
 <dt><a href="#oneBoardCss">oneBoardCss(shown)</a></dt>
 <dd><p>The stylesheet that shows one opponent&#39;s board on a phone (narrow, or short: held sideways): every other player&#39;s board but the viewer&#39;s own
-is hidden, the boards&#39; own stats lists give way to the bar, and another player&#39;s own controls (their sensor-scan
+is hidden, the boards&#39; own stats lists give way to the bar unless there is room for them (FLEET_LIST_MEDIA), and another player&#39;s own controls (their sensor-scan
 box, in local multiplayer) aren&#39;t shown on their board.</p>
 </dd>
 <dt><a href="#statusText">statusText()</a></dt>
@@ -1730,6 +1737,19 @@ The media query for the phone layout: one opponent's board at a time, and the vi
 stylesheets use the same numbers (layouts-custom.sass).
 
 **Kind**: global variable  
+<a name="FLEET_LIST_MEDIA"></a>
+
+## FLEET\_LIST\_MEDIA
+Phones with room under the opponent's board for its fleet list (CLOA-39): upright and at least 640px tall. Shorter
+phones, and any held sideways, give that room to the board, so the list is hidden there (the bar names hits).
+
+**Kind**: global variable  
+<a name="NO_FLEET_LIST_MEDIA"></a>
+
+## NO\_FLEET\_LIST\_MEDIA
+The phones that are not FLEET_LIST_MEDIA: held sideways, or upright but shorter than 640px.
+
+**Kind**: global variable  
 <a name="SHOT_ALERT_MS"></a>
 
 ## SHOT\_ALERT\_MS
@@ -2272,7 +2292,7 @@ Read the players from the rendered page: .boards' .player children, with their s
 
 ## oneBoardCss(shown)
 The stylesheet that shows one opponent's board on a phone (narrow, or short: held sideways): every other player's board but the viewer's own
-is hidden, the boards' own stats lists give way to the bar, and another player's own controls (their sensor-scan
+is hidden, the boards' own stats lists give way to the bar unless there is room for them (FLEET_LIST_MEDIA), and another player's own controls (their sensor-scan
 box, in local multiplayer) aren't shown on their board.
 
 **Kind**: global function  

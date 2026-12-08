@@ -27,6 +27,13 @@ export const ONE_BOARD_MAX_HEIGHT_PX = 500
  * stylesheets use the same numbers (layouts-custom.sass). */
 export const PHONE_MEDIA = `(max-width: ${ONE_BOARD_MAX_WIDTH_PX}px), (max-height: ${ONE_BOARD_MAX_HEIGHT_PX}px)`
 
+/** Phones with room under the opponent's board for its fleet list (CLOA-39): upright and at least 640px tall. Shorter
+ * phones, and any held sideways, give that room to the board, so the list is hidden there (the bar names hits). */
+export const FLEET_LIST_MEDIA = `(max-width: ${ONE_BOARD_MAX_WIDTH_PX}px) and (min-height: 640px)`
+
+/** The phones that are not FLEET_LIST_MEDIA: held sideways, or upright but shorter than 640px. */
+export const NO_FLEET_LIST_MEDIA = `(max-height: ${ONE_BOARD_MAX_HEIGHT_PX}px), (max-width: ${ONE_BOARD_MAX_WIDTH_PX}px) and (max-height: 639px)`
+
 /** How long a player's entry says "Hit" / "Miss" after a shot lands on their board. */
 export const SHOT_ALERT_MS = 2500
 
@@ -166,7 +173,7 @@ export const readPlayers = (main: Element): BarPlayer[] => {
 
 /**
  * The stylesheet that shows one opponent's board on a phone (narrow, or short: held sideways): every other player's board but the viewer's own
- * is hidden, the boards' own stats lists give way to the bar, and another player's own controls (their sensor-scan
+ * is hidden, the boards' own stats lists give way to the bar unless there is room for them (FLEET_LIST_MEDIA), and another player's own controls (their sensor-scan
  * box, in local multiplayer) aren't shown on their board.
  * @param shown
  */
@@ -174,8 +181,10 @@ export const oneBoardCss = (shown: number | null): string => shown === null
   ? ''
   : `@media ${PHONE_MEDIA} {
   main.game > .boards > .player:not(.role-own):not(:nth-child(${shown + 1})) { display: none !important; }
-  main.game > .boards > .player:not(.role-own) > .player-stats > ul,
   main.game > .boards > .player:not(.role-own) > .player-stats > .player-controls { display: none; }
+}
+@media ${NO_FLEET_LIST_MEDIA} {
+  main.game > .boards > .player:not(.role-own) > .player-stats > ul { display: none; }
 }`
 
 /** The words for a player's status in the bar. */

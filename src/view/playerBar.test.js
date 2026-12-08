@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { OWN_BOARD_EVENT, SHOT_ALERT_MS, boardToShow, inPlay, initialBarState, installPlayerBar, nextBarState, oneBoardCss, PHONE_MEDIA, readPlayers } from './playerBar'
+import { FLEET_LIST_MEDIA, NO_FLEET_LIST_MEDIA, OWN_BOARD_EVENT, SHOT_ALERT_MS, boardToShow, inPlay, initialBarState, installPlayerBar, nextBarState, oneBoardCss, PHONE_MEDIA, readPlayers } from './playerBar'
 
 const player = (index, overrides = {}) => ({
   index,
@@ -110,6 +110,13 @@ describe('oneBoardCss', () => {
 
   test('a phone held sideways (short, however wide) gets the phone layout too', () => {
     expect(PHONE_MEDIA).toBe('(max-width: 759px), (max-height: 500px)')
+  })
+
+  test('the opponent\'s fleet list shows on a phone with room under the board, and is hidden otherwise (CLOA-39)', () => {
+    const css = oneBoardCss(1)
+    expect(FLEET_LIST_MEDIA).toBe('(max-width: 759px) and (min-height: 640px)')
+    expect(css).toContain(`@media ${NO_FLEET_LIST_MEDIA} {\n  main.game > .boards > .player:not(.role-own) > .player-stats > ul { display: none; }`)
+    expect(NO_FLEET_LIST_MEDIA).toBe('(max-height: 500px), (max-width: 759px) and (max-height: 639px)')
   })
 
   test('nothing to hide when there is no board to choose', () => {
