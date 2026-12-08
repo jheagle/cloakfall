@@ -492,7 +492,7 @@ drawer): which ship was hit and how badly, or that it sank.</p>
 <dd><p>Bring an entry up to date, changing only what differs.</p>
 </dd>
 <dt><a href="#renderBar">renderBar(list, players, shown, ownOpen, actions, alerts)</a></dt>
-<dd><p>Show one entry per player: the entries are rebuilt only when the players themselves change (a new game, or whose
+<dd><p>Show one entry per player, the viewer&#39;s own first: the entries are rebuilt only when the players themselves change (a new game, or whose
 own entry it is, as in local multiplayer); otherwise each is updated in place, so a turn change touches a few
 texts and attributes rather than the whole bar.</p>
 </dd>
@@ -2403,7 +2403,7 @@ Bring an entry up to date, changing only what differs.
 <a name="renderBar"></a>
 
 ## renderBar(list, players, shown, ownOpen, actions, alerts)
-Show one entry per player: the entries are rebuilt only when the players themselves change (a new game, or whose
+Show one entry per player, the viewer's own first: the entries are rebuilt only when the players themselves change (a new game, or whose
 own entry it is, as in local multiplayer); otherwise each is updated in place, so a turn change touches a few
 texts and attributes rather than the whole bar.
 
