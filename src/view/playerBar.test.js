@@ -493,6 +493,25 @@ describe('installPlayerBar', () => {
     })
   })
 
+  test('the viewer\'s own entry comes first whatever their seat; opponents follow in seat order (CLOA-47)', async () => {
+    const { main, nav } = await setUp([
+      { role: 'summary', name: 'Ann', turn: 'attacker' },
+      { role: 'summary', name: 'Bob' },
+      { role: 'own', name: 'Cat' }
+    ])
+    const names = () => Array.from(nav.querySelectorAll('.player-bar-name')).map(name => name.textContent)
+    expect(names()).toEqual(['Cat (you)', 'Ann', 'Bob'])
+    // Tapping an opponent still shows their own board (by its seat, not its place in the bar)
+    nav.querySelectorAll('.player-bar-entry')[2].click()
+    await nextFrame()
+    expect(nav.querySelectorAll('.player-bar-entry')[2].getAttribute('aria-pressed')).toBe('true')
+    expect(document.querySelector('nav.player-bar ~ style').textContent).toContain(':not(:nth-child(2))')
+    // Next turn: the same order
+    renderGame(main, [{ role: 'summary', name: 'Ann' }, { role: 'summary', name: 'Bob', turn: 'attacker' }, { role: 'own', name: 'Cat' }])
+    await nextFrame()
+    expect(names()).toEqual(['Cat (you)', 'Ann', 'Bob'])
+  })
+
   test('has-own-board while playing with an own board (wide screens dock it apart), not in robots only', async () => {
     const { main } = await setUp([{ role: 'own', name: 'Ann', turn: 'attacker' }, { role: 'target', name: 'Bob' }])
     expect(document.body.classList.contains('has-own-board')).toBe(true)
