@@ -476,7 +476,7 @@ so far (&quot;Hit: Cruiser 1/3&quot;), &quot;Sunk: Cruiser&quot; for the hit tha
 </dd>
 <dt><a href="#ownShotAlert">ownShotAlert(alert)</a></dt>
 <dd><p>The viewer&#39;s own entry says which of their ships was hit and shows its pips (a block per part, hit ones marked)
-rather than a count: &quot;Hit: Cruiser&quot; then the pips, &quot;Sunk: Cruiser&quot; with them crossed out. Other entries keep the
+rather than a count: &quot;Cruiser&quot; then the pips, &quot;Sunk: Cruiser&quot; with them crossed out. Other entries keep the
 words alone (shotAlertText). Returns the words and the number of pips to mark hit, of how many (none for a miss or
 an unnamed hit).</p>
 </dd>
@@ -2349,7 +2349,7 @@ so far ("Hit: Cruiser 1/3"), "Sunk: Cruiser" for the hit that sinks it, or just 
 
 ## ownShotAlert(alert)
 The viewer's own entry says which of their ships was hit and shows its pips (a block per part, hit ones marked)
-rather than a count: "Hit: Cruiser" then the pips, "Sunk: Cruiser" with them crossed out. Other entries keep the
+rather than a count: "Cruiser" then the pips, "Sunk: Cruiser" with them crossed out. Other entries keep the
 words alone (shotAlertText). Returns the words and the number of pips to mark hit, of how many (none for a miss or
 an unnamed hit).
 

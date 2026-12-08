@@ -469,7 +469,7 @@ describe('installPlayerBar', () => {
       const own = () => nav.querySelector('.player-bar-entry.is-own')
       shoot(main, 0, 'hit', { name: 'Dreadnought', hits: 2, size: 4 })
       await nextFrame()
-      expect(own().querySelector('.player-bar-alert').textContent).toBe('Hit: Dreadnought')
+      expect(own().querySelector('.player-bar-alert').textContent).toBe('Dreadnought')
       expect(own().querySelectorAll('.player-bar-pip')).toHaveLength(4)
       expect(own().querySelectorAll('.player-bar-pip.is-hit')).toHaveLength(2)
       expect(own().querySelector('.player-bar-pips').classList.contains('is-sunk')).toBe(false)

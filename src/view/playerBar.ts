@@ -277,7 +277,7 @@ export const shotAlertText = (alert?: ShotAlert): string => {
 
 /**
  * The viewer's own entry says which of their ships was hit and shows its pips (a block per part, hit ones marked)
- * rather than a count: "Hit: Cruiser" then the pips, "Sunk: Cruiser" with them crossed out. Other entries keep the
+ * rather than a count: "Cruiser" then the pips, "Sunk: Cruiser" with them crossed out. Other entries keep the
  * words alone (shotAlertText). Returns the words and the number of pips to mark hit, of how many (none for a miss or
  * an unnamed hit).
  * @param alert
@@ -287,7 +287,8 @@ export const ownShotAlert = (alert?: ShotAlert): { text: string, hits: number, s
   if (!ship) {
     return { text: shotAlertText(alert), hits: 0, size: 0 }
   }
-  return { text: `${ship.hits >= ship.size ? 'Sunk' : 'Hit'}: ${ship.name}`, hits: ship.hits, size: ship.size }
+  // No "Hit:" before the name: the flash and the pips say it, and long names fit a narrow phone (Joshua, 2026-12-07)
+  return { text: ship.hits >= ship.size ? `Sunk: ${ship.name}` : ship.name, hits: ship.hits, size: ship.size }
 }
 
 /**
