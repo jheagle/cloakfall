@@ -29,6 +29,14 @@ describe('labelTile', () => {
     expect(tileLabel({ ...tileWith(1, 3), hasShip: true })).toBe('B4')
   })
 
+  test('a hit names its ship, and says when it sank; nothing else does (CLOA-39)', () => {
+    const named = (backgroundColor, extra) => ({ ...tileWith(2, 6, backgroundColor), attributes: { style: { backgroundColor }, 'data-ship': 'Cruiser', ...extra } })
+    expect(tileLabel(named(colours.hit))).toBe('C7, hit, Cruiser')
+    expect(tileLabel(named(colours.hit, { 'data-sunk': 'true' }))).toBe('C7, hit, Cruiser, sunk')
+    // Only once it shows as hit (a robot's shot is named before its pause is over)
+    expect(tileLabel(named(''))).toBe('C7')
+  })
+
   test('only tiles are labelled', () => {
     const panel = { attributes: {} }
     expect(labelTile(panel).attributes['aria-label']).toBeUndefined()
@@ -78,11 +86,13 @@ describe('the boards in a game', () => {
     const [hitShip, hiddenShip] = unhitShipCells(victim)
     hitShip.element.click()
     await settle()
-    expect(hitShip.element.getAttribute('aria-label')).toBe(`${coordinateName(hitShip.point)}, hit`)
+    // A hit names its ship (CLOA-39): public once hit
+    expect(hitShip.element.getAttribute('aria-label')).toBe(`${coordinateName(hitShip.point)}, hit, ${hitShip.attributes['data-ship']}`)
     expect(hitShip.element.getAttribute('data-shot')).toBe('hit')
     expect(hiddenShip.element.hasAttribute('data-shot')).toBe(false)
     expect(hiddenShip.element.getAttribute('aria-label')).toBe(coordinateName(hiddenShip.point))
-    expect(cells(victim).filter(cell => /ship/.test(cell.element.getAttribute('aria-label')))).toEqual([])
+    expect(cells(victim).filter(cell => /\bship\b/.test(cell.element.getAttribute('aria-label')))).toEqual([])
+    expect(cells(victim).filter(cell => cell !== hitShip && cell.element.getAttribute('aria-label').split(', ').length > 2)).toEqual([])
   })
 
   test('when placement ends, keyboard focus starts on a board the player can attack, not on the hidden Done button', async () => {

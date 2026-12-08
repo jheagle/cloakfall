@@ -28,6 +28,8 @@
         cursor: pointer
         display: inline-block
         position: relative
+        // The cell is the size a hit's initial is measured against (cqmin, below): the layouts resize cells a lot
+        container-type: size
 
         // Shot cells get a shape as well as a colour, so colour is never the only signal: a dark cross on a hit's
         // flare, a light dot on a miss
@@ -42,6 +44,31 @@
 
         &[data-shot="miss"]::after
           background: radial-gradient(circle, #e3e7f2 0, #e3e7f2 16%, transparent 19%)
+
+        // A named hit shows its ship's initial instead of the cross (CLOA-39), so a hit says which ship without
+        // relying on colour. About 60% of the cell, whatever size the layout gives it (the clamp is for a browser
+        // without container units).
+        &[data-shot="hit"][data-ship-initial]::after
+          content: attr(data-ship-initial)
+          background: none
+          color: #3b1600
+          font-weight: 800
+          font-size: clamp(1rem, 3.6vw, 2.1rem)
+          font-size: 60cqmin
+          line-height: 1
+          display: flex
+          align-items: center
+          justify-content: center
+
+        // Every cell of a sunk ship: darker, a faint cross behind its initial (crossed out, like a sunk ship's pips
+        // in the fleet list), and the initial turns light so it still reads on the darker cell
+        &[data-shot="hit"][data-sunk="true"]
+          // !important: the hit colour is an inline style (colourHitCell.ts)
+          background-color: #7a3410 !important
+
+          &::after
+            color: #fff1e6
+            background: linear-gradient(45deg, transparent 46%, rgba(20, 8, 0, .45) 46%, rgba(20, 8, 0, .45) 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, rgba(20, 8, 0, .45) 46%, rgba(20, 8, 0, .45) 54%, transparent 54%)
 
         &:hover
           opacity: 0.7
