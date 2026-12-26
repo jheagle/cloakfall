@@ -1487,9 +1487,8 @@ class name, which is how the layer finds it and how one listener tells them apar
 to clear it. maxlength is the lobby&#39;s own limit (server/validate.ts), so a name can&#39;t be too long.</p>
 </dd>
 <dt><a href="#mainMenu">mainMenu()</a></dt>
-<dd><p>The entry screen: Solo or Multiplayer, and a quiet button for the robots&#39; demo. Multiplayer asks next: on this device or
-online. A game on this device then shows the lobby, which is the form for the game: how many humans and robots, the hint
-setting, and who goes first.</p>
+<dd><p>The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
+game: how many humans and robots, the hint setting, and who goes first. Multiplayer asks where to play before that.</p>
 </dd>
 <dt><a href="#finalScore">finalScore(players)</a></dt>
 <dd><p>Display the final scores after a game has ended, with three ways to go on: Play Again (same settings,
@@ -5001,9 +5000,8 @@ to clear it. maxlength is the lobby's own limit (server/validate.ts), so a name 
 <a name="mainMenu"></a>
 
 ## mainMenu()
-The entry screen: Solo or Multiplayer, and a quiet button for the robots' demo. Multiplayer asks next: on this device or
-online. A game on this device then shows the lobby, which is the form for the game: how many humans and robots, the hint
-setting, and who goes first.
+The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
+game: how many humans and robots, the hint setting, and who goes first. Multiplayer asks where to play before that.
 
 **Kind**: global function  
 <a name="finalScore"></a>

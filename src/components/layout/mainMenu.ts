@@ -36,9 +36,8 @@ const nameField = (id: string, label: string, kind: 'player' | 'lobby', max: num
 })
 
 /**
- * The entry screen: Solo or Multiplayer, and a quiet button for the robots' demo. Multiplayer asks next: on this device or
- * online. A game on this device then shows the lobby, which is the form for the game: how many humans and robots, the hint
- * setting, and who goes first.
+ * The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
+ * game: how many humans and robots, the hint setting, and who goes first. Multiplayer asks where to play before that.
  */
 const mainMenu = (): DomItem => treeloom.createDomItem({
   nodeName: 'div',
