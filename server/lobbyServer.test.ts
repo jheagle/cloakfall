@@ -3,10 +3,13 @@
  */
 import { io as ioClient, Socket as ClientSocket } from 'socket.io-client'
 import { createLobbyServer, isRoomGameOver, uniqueName } from './lobbyServer'
+import treeloomMatrix from 'treeloom-matrix'
 import * as gameplay from './gameplay'
+import { cancelRemotePlacement } from '../src/setup/remotePlacement'
 import type { Server as HttpServer } from 'http'
 import type { LobbyOptions, RoomState, SeatPass } from './lobbyServer'
 import type { RoomGame } from './gameplay'
+import type { Tile } from '../src/types'
 
 // These tests run real socket.io servers and play real games (the slowest takes ~5.5s on its own); the default 5s
 // and the old per-test 15s limits ran out when several builds shared the machine. 45s leaves room for that.
@@ -416,6 +419,24 @@ describe('the lobby server', () => {
       expect(await emit(host, 'hostGameAction', { action: 'restart' })).toEqual({ ok: true })
       const boards = (await lateView).children.find((child: any) => child.attributes?.className === 'boards').children
       expect(boards.map((board: any) => board.name)).toEqual(['Dee'])
+    })
+
+    test('someone waiting for the next game cannot fire in this one, also when it is nobody\'s turn', async () => {
+      const realStart = gameplay.startRoomGame
+      let game: RoomGame | undefined
+      jest.spyOn(gameplay, 'startRoomGame').mockImplementationOnce((...args) => { game = realStart(...args); return game })
+      const { host, hosted } = await setUp()
+      await emit(host, 'startGame', { hints: 'optional' })
+      const late = await connected()
+      await emit<Joined>(late, 'joinRoom', { roomCode: hosted.roomCode, name: 'Dee' })
+      // As right after the last shot, before the final score
+      const { root, players } = game as RoomGame
+      cancelRemotePlacement(root)
+      expect(players.some(player => player.attacker)).toBe(false)
+      const tile = treeloomMatrix.getDomItemFromPoint(treeloomMatrix.point(0, 0, 0), players[0].board) as Tile
+      late.emit('gameAction', { itemId: tile.id, eventType: 'click', listenerFunc: 'attackListener', data: [] })
+      await emit(late, 'peekRoom', { roomCode: hosted.roomCode })
+      expect(tile.isHit).toBe(false)
     })
 
     test('leaving on purpose frees the seat at once, even with a grace period', async () => {

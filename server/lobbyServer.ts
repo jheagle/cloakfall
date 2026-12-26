@@ -731,7 +731,8 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
       // them at any time, also on someone else's turn (checked just above).
       if (!isRemoteSessionActive(room.game.root) && !inControls) {
         const attacker = room.game.players.find(player => player.attacker)
-        if (sender !== attacker) {
+        // Someone waiting for the next game has no player, and between turns there is no attacker
+        if (!sender || sender !== attacker) {
           return
         }
       }
