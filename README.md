@@ -705,15 +705,8 @@ to the order.</p>
 <dd><p>Show exactly one of remote-entry&#39;s own four sub-panels (see mainMenu.ts), hiding the other three. Its empty name
 fields are filled first (CLOA-3), so the form can be sent as it is.</p>
 </dd>
-<dt><a href="#randomNameFor">randomNameFor()</a></dt>
-<dd><p>A random name for a name field (mainMenu.ts&#39;s nameField): a lobby name, or a player name.</p>
-</dd>
 <dt><a href="#fillName">fillName()</a></dt>
 <dd><p>Fill an empty name field: the player&#39;s remembered name, or a random one.</p>
-</dd>
-<dt><a href="#nameFieldControl">nameFieldControl()</a></dt>
-<dd><p>The name fields&#39; own controls (CLOA-3): select all on focus, so typing replaces the name; the dice for another
-random name; × to clear it. Whether the event was one of them.</p>
 </dd>
 <dt><a href="#peekAndConfirm">peekAndConfirm()</a></dt>
 <dd><p>Look up a room by code (without joining it - see lobbySocket.ts&#39;s peekRoom) and move to the Join confirm
@@ -798,8 +791,13 @@ on the turn-order screen (orderPicks.ts, local and online alike). They are told 
 <dt><a href="#nameInput">nameInput()</a></dt>
 <dd><p>The name field on the placement panel.</p>
 </dd>
+<dt><a href="#fillName">fillName(session)</a></dt>
+<dd><p>Fill in a name for the current player. Alone, it&#39;s the one remembered on this device. With several players, it&#39;s the one
+from their last game on this page; for a first game, the remembered one for the first player and random ones for the
+others. Nobody gets a name another player here has.</p>
+</dd>
 <dt><a href="#readName">readName(session, player)</a></dt>
-<dd><p>Save the name typed for a player, if one was typed. The default name (Player N) is kept otherwise.</p>
+<dd><p>Save the name in the field for a player. When it was cleared, the default name (Player N) is kept.</p>
 </dd>
 <dt><a href="#isPlacing">isPlacing()</a></dt>
 <dd><p>Whether a placement phase is running for this item&#39;s game, so board clicks are placements rather than attacks.</p>
@@ -924,6 +922,13 @@ the time. One listener serves local and online play: online, the click is forwar
 <dt><a href="#showOrderPicks">showOrderPicks(players, shown, pickable)</a></dt>
 <dd><p>Show every player as a name button (shown), or as their board again. A button can be tapped only while
 <code>pickable</code> says so for its player: during Set order, for anyone not yet in the order.</p>
+</dd>
+<dt><a href="#randomNameFor">randomNameFor()</a></dt>
+<dd><p>A random name for a name field (components/layout/nameField.ts): a lobby name, or a player name.</p>
+</dd>
+<dt><a href="#nameFieldControl">nameFieldControl()</a></dt>
+<dd><p>The name fields&#39; own controls (CLOA-3): select all on focus, so typing replaces the name; the dice for another
+random name; × to clear it. Whether the event was one of them.</p>
 </dd>
 <dt><a href="#tellDeadline">tellDeadline()</a></dt>
 <dd><p>Tell the turn banner when this turn runs out (null: no limit).</p>
@@ -1478,10 +1483,9 @@ button offering the same trip would be redundant.</p>
 <dd><p>The panel shown during the placement phase: a message for whoever is placing, and their buttons. Each button has one
 class name, which is how the layer finds it and how one listener tells them apart (see placementListener).</p>
 </dd>
-<dt><a href="#nameField">nameField(id, label, kind, max)</a></dt>
-<dd><p>A name field for the online forms (CLOA-3): filled with a random or remembered name when its form opens
-(remoteListener.ts), all selected on focus so typing replaces it, with a dice button for another random name and a ×
-to clear it. maxlength is the lobby&#39;s own limit (server/validate.ts), so a name can&#39;t be too long.</p>
+<dt><a href="#nameField">nameField(options)</a></dt>
+<dd><p>A name field (CLOA-3): filled with a random or remembered name when its screen opens, all selected on focus so typing
+replaces it, with a dice button for another random name and a × to clear it.</p>
 </dd>
 <dt><a href="#mainMenu">mainMenu()</a></dt>
 <dd><p>The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
@@ -3008,23 +3012,10 @@ Show exactly one of remote-entry's own four sub-panels (see mainMenu.ts), hiding
 fields are filled first (CLOA-3), so the form can be sent as it is.
 
 **Kind**: global function  
-<a name="randomNameFor"></a>
-
-## randomNameFor()
-A random name for a name field (mainMenu.ts's nameField): a lobby name, or a player name.
-
-**Kind**: global function  
 <a name="fillName"></a>
 
 ## fillName()
 Fill an empty name field: the player's remembered name, or a random one.
-
-**Kind**: global function  
-<a name="nameFieldControl"></a>
-
-## nameFieldControl()
-The name fields' own controls (CLOA-3): select all on focus, so typing replaces the name; the dice for another
-random name; × to clear it. Whether the event was one of them.
 
 **Kind**: global function  
 <a name="peekAndConfirm"></a>
@@ -3221,10 +3212,23 @@ on the turn-order screen (orderPicks.ts, local and online alike). They are told 
 The name field on the placement panel.
 
 **Kind**: global function  
+<a name="fillName"></a>
+
+## fillName(session)
+Fill in a name for the current player. Alone, it's the one remembered on this device. With several players, it's the one
+from their last game on this page; for a first game, the remembered one for the first player and random ones for the
+others. Nobody gets a name another player here has.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| session | 
+
 <a name="readName"></a>
 
 ## readName(session, player)
-Save the name typed for a player, if one was typed. The default name (Player N) is kept otherwise.
+Save the name in the field for a player. When it was cleared, the default name (Player N) is kept.
 
 **Kind**: global function  
 
@@ -3649,6 +3653,19 @@ Show every player as a name button (shown), or as their board again. A button ca
 | shown | 
 | pickable | 
 
+<a name="randomNameFor"></a>
+
+## randomNameFor()
+A random name for a name field (components/layout/nameField.ts): a lobby name, or a player name.
+
+**Kind**: global function  
+<a name="nameFieldControl"></a>
+
+## nameFieldControl()
+The name fields' own controls (CLOA-3): select all on focus, so typing replaces the name; the dice for another
+random name; × to clear it. Whether the event was one of them.
+
+**Kind**: global function  
 <a name="tellDeadline"></a>
 
 ## tellDeadline()
@@ -4968,19 +4985,15 @@ class name, which is how the layer finds it and how one listener tells them apar
 
 <a name="nameField"></a>
 
-## nameField(id, label, kind, max)
-A name field for the online forms (CLOA-3): filled with a random or remembered name when its form opens
-(remoteListener.ts), all selected on focus so typing replaces it, with a dice button for another random name and a ×
-to clear it. maxlength is the lobby's own limit (server/validate.ts), so a name can't be too long.
+## nameField(options)
+A name field (CLOA-3): filled with a random or remembered name when its screen opens, all selected on focus so typing
+replaces it, with a dice button for another random name and a × to clear it.
 
 **Kind**: global function  
 
 | Param |
 | --- |
-| id | 
-| label | 
-| kind | 
-| max | 
+| options | 
 
 <a name="mainMenu"></a>
 

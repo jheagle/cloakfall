@@ -5,6 +5,7 @@
 import treeloom from 'treeloom'
 import treeloomMatrix from 'treeloom-matrix'
 import { useGameLifecycle, startGame, settle, click } from '../../tests/helpers/game'
+import { startNewGame } from './startNewGame'
 
 useGameLifecycle()
 
@@ -317,14 +318,82 @@ describe('the placement phase', () => {
   test('hot-seat: a name typed on the handoff screen is kept, and shown in the stats; placing has no name field', async () => {
     const [first] = await setUp()
     expect(document.querySelector('.placement-name').value).toBe('Player 1')
-    expect(shown('placement-name')).toBe(true)
+    expect(shown('name-field')).toBe(true)
     document.querySelector('.placement-name').value = 'Ada'
     button('placement-continue').click()
-    expect(shown('placement-name')).toBe(false)
+    expect(shown('name-field')).toBe(false)
     button('placement-randomise').click()
     button('placement-done').click()
     expect(first.name).toBe('Ada')
     expect(first.playerStats.element.textContent).toContain('Ada')
+  })
+
+  describe('names filled in, as online', () => {
+    const field = () => document.querySelector('.placement-name')
+    const placeOne = () => {
+      button('placement-randomise').click()
+      button('placement-done').click()
+    }
+    beforeEach(() => localStorage.clear())
+
+    test('hot-seat: everyone gets a random name of their own, which the dice changes and × clears', async () => {
+      const { players: [first, second] } = startGame({ humans: 2, placing: true, names: [] })
+      await settle()
+      // The same picks each time, so the second player's first name is taken
+      const random = jest.spyOn(Math, 'random').mockReturnValue(0)
+      document.querySelector('.name-dice').click()
+      expect(field().value).toBe('Silent Comet')
+      button('placement-continue').click()
+      random.mockRestore()
+      const picks = jest.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0)
+      // The first player's ships are placed by hand, so only names use the mocked picks
+      for (const [from, to] of fleetPlacement) {
+        await place(first, from, to)
+      }
+      button('placement-done').click()
+      picks.mockRestore()
+      expect(field().value).toMatch(/^\S+ \S+$/)
+      expect(field().value).not.toBe('Silent Comet')
+      document.querySelector('.name-clear').click()
+      expect(field().value).toBe('')
+      button('placement-continue').click()
+      placeOne()
+      expect([first.name, second.name]).toEqual(['Silent Comet', 'Player 2'])
+      expect(localStorage.getItem('cloakfall-name')).toBeNull()
+    })
+
+    test('solo: the name is remembered on this device, for the next visit', async () => {
+      startGame({ humans: 1, robots: 1, placing: true, names: [] })
+      await settle()
+      field().value = 'Ada'
+      placeOne()
+      expect(localStorage.getItem('cloakfall-name')).toBe('Ada')
+      startGame({ humans: 1, robots: 1, placing: true, names: [] })
+      await settle()
+      expect(field().value).toBe('Ada')
+    })
+
+    test('solo after a same-device game: not the name of whoever played first there', async () => {
+      localStorage.setItem('cloakfall-name', 'Ada')
+      startGame({ humans: 1, robots: 1, placing: true, names: ['A friend', 'Bo'] })
+      await settle()
+      expect(field().value).toBe('Ada')
+    })
+
+    test('playing again fills in the names from the last game', async () => {
+      const { doc } = startGame({ humans: 2, placing: true, names: [] })
+      await settle()
+      for (const name of ['Ada', 'Bo']) {
+        field().value = name
+        button('placement-continue').click()
+        placeOne()
+      }
+      startNewGame(doc, 2, 0, true, 'optional')
+      expect(field().value).toBe('Ada')
+      button('placement-continue').click()
+      placeOne()
+      expect(field().value).toBe('Bo')
+    })
   })
 
   test('an empty name keeps the default', async () => {

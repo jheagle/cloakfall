@@ -24,6 +24,8 @@ export interface GameSession {
   turnTimer: boolean
   /** The generation whose game already ended (endGame.ts), so its final score is shown once; -1 for none. */
   endedGeneration: number
+  /** Local games with several humans: their names in seat order, filled in again for the next game on the same page. */
+  names: string[]
   placement: PlacementSession | null
   /** Overrides how endGame.ts shows the final score, for a remote room's game - see gameplay.ts's startRoomGame.
    * null (the default) keeps local hot-seat's own finalScore screen and its Play Again/Change Settings/Main Menu
@@ -47,6 +49,7 @@ const defaultSession = (): GameSession => ({
   generation: 0,
   turnTimer: false,
   endedGeneration: -1,
+  names: [],
   placement: null,
   onGameOver: null,
   onAttackerChanged: null
