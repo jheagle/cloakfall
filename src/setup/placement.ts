@@ -7,6 +7,7 @@ import generateRandomFleet from './generateRandomFleet'
 import placementPanel from '../components/layout/placementPanel'
 import { getSession } from './gameSession'
 import queueTimeout from '../queue'
+import { defaultPlayerName, randomPlayerName, rememberPlayerName } from './randomNames'
 import updatePlayerStats from '../attack/updatePlayerStats'
 import { clearBoard, isValidPlacement, liftShip, placeShip } from './placeShip'
 import checkIfShipCell from '../utils/checkIfShipCell'
@@ -64,7 +65,23 @@ const update = (item: DomItem, attributes: object): void => {
 const nameInput = (session: PlacementSession): HTMLInputElement => child(session.panel, 'placement-name').element as HTMLInputElement
 
 /**
- * Save the name typed for a player, if one was typed. The default name (Player N) is kept otherwise.
+ * Fill in a name for the current player. Alone, it's the one remembered on this device. With several players, it's the one
+ * from their last game on this page; for a first game, the remembered one for the first player and random ones for the
+ * others. Nobody gets a name another player here has.
+ * @param session
+ */
+const fillName = (session: PlacementSession): void => {
+  const taken = session.humans.slice(0, session.index).map(player => player.name)
+  const last = session.humans.length > 1 ? getSession(session.panel).names[session.index] : undefined
+  let name = last ?? (session.index ? randomPlayerName() : defaultPlayerName())
+  while (taken.includes(name)) {
+    name = randomPlayerName()
+  }
+  nameInput(session).value = name
+}
+
+/**
+ * Save the name in the field for a player. When it was cleared, the default name (Player N) is kept.
  * @param session
  * @param player
  */
@@ -73,6 +90,12 @@ const readName = (session: PlacementSession, player: Player): void => {
   if (name) {
     player.name = name
     updatePlayerStats(player)
+  }
+  if (session.humans.length > 1) {
+    getSession(session.panel).names[session.humans.indexOf(player)] = player.name
+  } else if (name) {
+    // Alone it's the device owner's own name; with several players it could be anyone's
+    rememberPlayerName(name)
   }
 }
 
@@ -100,7 +123,7 @@ export const startPlacement = (players: Player[], body: DomItem, done: (order: P
     // One human has no one to hand over to, so they place straight away
     session.stage = 'placing'
     session.pending = [...defaultShipSpecs]
-    nameInput(session).value = humans[0].name
+    fillName(session)
     showPlacing(session)
     return
   }
@@ -138,13 +161,13 @@ const keepFocusInPanel = (session: PlacementSession): void => {
   if (!panel || !focused || !panel.contains(focused) || focused.offsetParent !== null || focused.getClientRects().length) {
     return
   }
-  const next = Array.from(panel.querySelectorAll<HTMLElement>('button, input')).find(control => control.style.display !== 'none' && !(control as HTMLButtonElement).disabled)
+  const next = Array.from(panel.querySelectorAll<HTMLElement>('button, input')).find(control => !control.closest('[style*="display: none"]') && !(control as HTMLButtonElement).disabled)
   next?.focus()
 }
 
 const setButtons = (session: PlacementSession, { continueShown = false, placingShown = false, doneEnabled = false, randomShown = false, orderShown = false, nameShown = false }: Buttons): void => {
   const shown = (on: boolean) => ({ style: { display: on ? '' : 'none' } })
-  update(child(session.panel, 'placement-name'), shown(nameShown))
+  update(child(session.panel, 'name-field'), shown(nameShown))
   update(child(session.panel, 'placement-continue'), shown(continueShown))
   update(child(session.panel, 'placement-randomise'), shown(placingShown))
   update(child(session.panel, 'placement-clear'), { ...shown(placingShown), disabled: !placingShown || !current(session)?.shipFleet.length })
@@ -177,7 +200,7 @@ const showHandoff = (session: PlacementSession): void => {
   showOnly(session, null)
   setMessage(session, `${current(session).name}: the other players look away. Press Continue when you are ready to place your ships.`)
   // Filled in once for this player; it is not reset while they place, so a name typed there is kept
-  nameInput(session).value = current(session).name
+  fillName(session)
   setButtons(session, { continueShown: true, nameShown: true })
 }
 

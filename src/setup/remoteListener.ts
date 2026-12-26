@@ -9,7 +9,8 @@ import type { RoomState } from '../../server/lobbyServer'
 import { htmlEscape } from 'si-funciona'
 import { track } from '../track'
 import { keepAwake } from '../wakeLock'
-import { defaultPlayerName, randomLobbyName, randomPlayerName, rememberPlayerName } from './randomNames'
+import { defaultPlayerName, randomLobbyName, rememberPlayerName } from './randomNames'
+import nameFieldControl from './nameFieldControl'
 
 /** The room's own last known state (its code, name, host, and players) - kept up to date by renderRoomState
  * below regardless of whether the waiting room is currently shown, so Play Again (see remotePlayAgainListener.ts)
@@ -34,39 +35,11 @@ const showSubPanel = (entry: DomItem, which: RemoteSubPanel): void => {
   panels.forEach(panel => show(treeloom.getChildrenByClass(panel, entry)[0], panel === which))
 }
 
-/** A random name for a name field (mainMenu.ts's nameField): a lobby name, or a player name. */
-const randomNameFor = (input: HTMLInputElement): string => input.dataset.kind === 'lobby' ? randomLobbyName() : randomPlayerName()
-
 /** Fill an empty name field: the player's remembered name, or a random one. */
 const fillName = (input: HTMLInputElement): void => {
   if (!input.value.trim()) {
     input.value = input.dataset.kind === 'lobby' ? randomLobbyName() : defaultPlayerName()
   }
-}
-
-/** The name fields' own controls (CLOA-3): select all on focus, so typing replaces the name; the dice for another
- * random name; × to clear it. Whether the event was one of them. */
-const nameFieldControl = (e: Event): boolean => {
-  const target = e.target as HTMLElement
-  if (e.type === 'focus' && target instanceof HTMLInputElement) {
-    target.select()
-    return true
-  }
-  const field = target.dataset?.field
-  const input = field ? target.ownerDocument.getElementById(field) as HTMLInputElement | null : null
-  if (!input) {
-    return false
-  }
-  if (target.classList.contains('name-dice')) {
-    // No focus: on a phone that would open the keyboard for a name the player only wanted to re-roll
-    input.value = randomNameFor(input)
-  } else if (target.classList.contains('name-clear')) {
-    input.value = ''
-    input.focus()
-  } else {
-    return false
-  }
-  return true
 }
 
 /** Look up a room by code (without joining it - see lobbySocket.ts's peekRoom) and move to the Join confirm

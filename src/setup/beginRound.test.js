@@ -21,6 +21,8 @@ describe('setup: choosing the players', () => {
     [0, 3, 0, 3],
     [3, 2, 3, 2]
   ])('%i humans and %i robots start a game of %i humans and %i robots', (humans, robots, expectedHumans, expectedRobots) => {
+    // Alone, the name is the one remembered on the device, or a random one
+    localStorage.setItem('cloakfall-name', 'Player 1')
     const { players } = startGame({ humans, robots })
     expect(players).toHaveLength(expectedHumans + expectedRobots)
     expect(players.filter(player => !player.isRobot)).toHaveLength(expectedHumans)

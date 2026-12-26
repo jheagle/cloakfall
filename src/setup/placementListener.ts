@@ -1,6 +1,7 @@
 import treeloom from 'treeloom'
 import { chooseOrder, clearShips, continueTurn, finishTurn, pickOrder, randomOrder, randomise } from './placement'
 import { isRemoteSessionActive, pickRemoteOrder } from './remotePlacement'
+import nameFieldControl from './nameFieldControl'
 import { ORDER_PICK_CLASS } from './orderPicks'
 import type { DomItem } from 'treeloom/dist/domItem/types'
 import type { Player } from '../types'
@@ -12,6 +13,9 @@ import type { Player } from '../types'
  * @param target
  */
 const placementListener = (e: Event, target: DomItem): void => {
+  if (nameFieldControl(e)) {
+    return
+  }
   const className = (e.target as HTMLElement).className
   if (className.includes('placement-continue')) {
     continueTurn(target)

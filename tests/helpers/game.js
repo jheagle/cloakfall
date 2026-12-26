@@ -10,6 +10,7 @@ import placementListener from '../../src/setup/placementListener'
 import presetListener from '../../src/setup/presetListener'
 import remoteListener from '../../src/setup/remoteListener'
 import shipsListener from '../../src/attack/shipsListener'
+import { getSession } from '../../src/setup/gameSession'
 import waterTile from '../../src/components/pieces/waterTile'
 import treeloomMatrix from 'treeloom-matrix'
 
@@ -26,9 +27,10 @@ export const settle = (ms = 5000) => jest.advanceTimersByTimeAsync(ms)
  * @param {number} [options.humans=0]
  * @param {number} [options.robots=0]
  * @param {boolean} [options.firstGoesFirst=true] Player 1 attacks first instead of a random player
+ * @param {Array<string>} [options.names] The names filled in for the humans, instead of random ones ([] for those)
  * @returns {{doc: Object, players: Array}}
  */
-export const startGame = ({ humans = 0, robots = 0, firstGoesFirst = true, placing = false, hints = 'optional' } = {}) => {
+export const startGame = ({ humans = 0, robots = 0, firstGoesFirst = true, placing = false, hints = 'optional', names = ['Player 1', 'Player 2', 'Player 3', 'Player 4'] } = {}) => {
   const doc = startMenu(treeloom.documentDomItem({
     beginRound,
     attackListener,
@@ -41,6 +43,7 @@ export const startGame = ({ humans = 0, robots = 0, firstGoesFirst = true, placi
     playAgain,
     returnToLobby
   }))
+  getSession(doc).names = names
   // Choose the game type that matches the humans, as a player would, which reveals the lobby form
   const preset = humans === 1 ? 'preset-solo' : humans >= 2 ? 'preset-multi' : 'preset-robots'
   treeloom.getChildrenByClass(preset, doc.body)[0].element.click()

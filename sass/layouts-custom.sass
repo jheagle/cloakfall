@@ -739,8 +739,17 @@ body.has-turn-banner main.game > .boards
     gap: .8rem
     padding: 1.2rem
 
-    p, .placement-name
+    p, .name-field
       flex: 1 1 100%
+
+    .name-field
+      margin: 0
+
+      .name-row .name-dice, .name-row .name-clear
+        flex: none
+        width: 4.8rem
+        height: 4.8rem
+        min-height: 0
 
     p
       margin: 0
@@ -885,8 +894,8 @@ body.has-turn-banner main.game > .boards
   width: 100%
   margin-top: 1.4rem
 
-// The online forms' name fields (src/components/layout/mainMenu.ts's nameField, CLOA-3): the input with its dice (a new
-// random name) and × (clear) buttons beside it on one line
+// The name fields (src/components/layout/nameField.ts, CLOA-3), online and on the placement panel: the input with its
+// dice (a new random name) and × (clear) buttons beside it on one line
 .main-menu .content .name-field
   display: block
   width: min(32rem, 92%)

@@ -1,3 +1,4 @@
+import nameField from './nameField'
 import type { DomItemConfig } from 'treeloom/dist/domItem/types'
 
 /**
@@ -18,15 +19,7 @@ const placementPanel = (message: string = ''): DomItemConfig => ({
         innerHTML: message
       }
     },
-    {
-      nodeName: 'input',
-      attributes: {
-        className: 'placement-name',
-        type: 'text',
-        maxLength: 20,
-        placeholder: 'Your name'
-      }
-    },
+    nameField({ id: 'placement-name', label: 'Your name', kind: 'player', max: 24, listenerFunc: 'placementListener' }),
     ...[
       { action: 'placement-continue', label: 'Continue' },
       { action: 'placement-done', label: 'Done' },

@@ -60,6 +60,13 @@
     max-width: calc(100% - 2rem)
     box-sizing: border-box
 
+  .name-field
+    width: min(38rem, 100%)
+    margin: 0 auto 1rem
+
+    label
+      display: block
+
   button
     font-size: 1.8rem
     font-weight: 700
@@ -79,6 +86,12 @@
       color: #888
       background-color: #555
       cursor: not-allowed
+
+  // Smaller than the panel's own buttons, beside the name
+  .name-dice, .name-clear
+    min-width: 0
+    margin: 0
+    padding: 0
 
   // Randomise and Clear: the shortcuts, quieter than placing by hand and Done (CLOA-23)
   .placement-randomise, .placement-clear, .remote-placement-randomise, .remote-placement-clear
