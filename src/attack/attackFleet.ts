@@ -5,6 +5,7 @@ import setHit from '../cells/setHit'
 import updatePlayerStats from './updatePlayerStats'
 import updateScore from './updateScore'
 import labelTile from '../cells/labelTile'
+import { getNameWhenDestroyed } from '../setup/gameOptions'
 import type { DomItem } from 'treeloom/dist/domItem/types'
 import type { Player, Ship, Tile } from '../types'
 
@@ -57,6 +58,7 @@ const attackFleet = (target: Tile): Player[] => {
   const hitCell = setHit(player.board, target.point.x, target.point.y, target.point.z, players.reduce((p1, p2) => p1.attacker ? p1 : p2).isRobot)
   let hitShip: Ship | false = false
   let sunkShip = 0
+  const nameWhenDestroyed = getNameWhenDestroyed(player)
   if (hitCell.hasShip) {
     let status = 0
     // Update all ship status and player status by checking all ships / parts
@@ -76,13 +78,24 @@ const attackFleet = (target: Tile): Player[] => {
     })
     // Divide sum of ship statuses by number of ships to get player status
     player.status = status / player.shipFleet.length
+    if (nameWhenDestroyed) {
+      // The share of the whole fleet's parts instead: an average of the ships drops more for a hit on a small ship,
+      // which would tell which one it was
+      const parts = player.shipFleet.flatMap(ship => ship.parts)
+      player.status = parts.filter(part => !part.isHit).length / parts.length * 100
+    }
   }
   if (hitShip) {
     // TS cannot track the reassignment inside the map() callback above, hitShip is really a Ship here
     const theHitShip = hitShip as unknown as Ship
-    nameHitShip(hitCell, theHitShip)
     // Check if the hit ship was sunk
     sunkShip = theHitShip.status <= 0 ? theHitShip.parts.length : 0
+    if (!nameWhenDestroyed) {
+      nameHitShip(hitCell, theHitShip)
+    } else if (sunkShip) {
+      // Its earlier hits were not named when they landed
+      theHitShip.parts.forEach(part => nameHitShip(part, theHitShip))
+    }
     if (sunkShip) {
       markSunk(theHitShip, hitCell)
     }

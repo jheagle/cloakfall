@@ -82,7 +82,7 @@ interface Room {
   game?: RoomGame
   broadcastGame?: () => void
   /** What the host last started a game with, so a restart (hostGameAction) can start the same again. */
-  lastStart?: { hints: HintSetting, robots: number }
+  lastStart?: { hints: HintSetting, robots: number, nameWhenDestroyed: boolean }
   /** When anyone in the room last sent anything, or its game last pushed an update (Date.now()). */
   lastActivity: number
   /** For the usage log (usage.ts): when the room opened, how many games it started, and the current game's start,
@@ -303,18 +303,20 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
    * @param room
    * @param hints
    * @param robots
+   * @param nameWhenDestroyed
+   * @param restart
    */
-  const beginGame = (room: Room, hints: HintSetting, robots: number, restart: boolean = false): void => {
-    room.lastStart = { hints, robots }
+  const beginGame = (room: Room, hints: HintSetting, robots: number, nameWhenDestroyed: boolean, restart: boolean = false): void => {
+    room.lastStart = { hints, robots, nameWhenDestroyed }
     room.gameStartedAt = Date.now()
     room.gameRobots = robots
     room.gameLogged = false
     room.gamesPlayed += 1
-    usage.record('game-started', { humans: room.players.size, robots, hints, restart })
+    usage.record('game-started', { humans: room.players.size, robots, hints, nameWhenDestroyed, restart })
     // room.broadcastGame does not exist yet at this exact line - startRoomGame's own placement timer will not
     // fire for a good two minutes, long after the next line assigns it, so the closure below still reads
     // the real function by the time it's ever actually called.
-    const game = startRoomGame([...room.players.entries()], hints, () => room.broadcastGame?.(), robots)
+    const game = startRoomGame([...room.players.entries()], hints, () => room.broadcastGame?.(), robots, nameWhenDestroyed)
     room.game = game
     room.broadcastGame = watchRoomGame(game, (seatId, redactedBody) => {
       if (room.game !== game) {
@@ -613,13 +615,17 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
       ack({ ok: true })
     })
 
-    on(socket, 'startGame', ({ hints, robots = 0 }, ack) => {
+    on(socket, 'startGame', ({ hints, robots = 0, nameWhenDestroyed = false }, ack) => {
       if (!isHintSetting(hints)) {
         ack({ error: 'Unknown hint setting' })
         return
       }
       if (!Number.isInteger(robots)) {
         ack({ error: 'The number of robots must be a whole number' })
+        return
+      }
+      if (typeof nameWhenDestroyed !== 'boolean') {
+        ack({ error: 'Naming ships only when destroyed must be on or off' })
         return
       }
       const room = currentRoom ? rooms.get(currentRoom) : undefined
@@ -645,7 +651,7 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
         ack({ error: `Robots can only fill the ${MAX_PLAYERS - room.players.size} remaining seat(s)` })
         return
       }
-      beginGame(room, hints, robots as number)
+      beginGame(room, hints, robots as number, nameWhenDestroyed)
       ack({ started: true })
     })
 
@@ -681,9 +687,9 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
       room.broadcastGame = undefined
       io.to(currentRoom).emit('backToLobby', roomState(rooms, currentRoom))
       if (action === 'restart') {
-        const last = room.lastStart ?? { hints: 'optional' as HintSetting, robots: 0 }
+        const last = room.lastStart ?? { hints: 'optional' as HintSetting, robots: 0, nameWhenDestroyed: false }
         // Robots fill the seats the humans don't; fewer seats if someone joined since (never past MAX_PLAYERS)
-        beginGame(room, last.hints, Math.min(last.robots, MAX_PLAYERS - room.players.size), true)
+        beginGame(room, last.hints, Math.min(last.robots, MAX_PLAYERS - room.players.size), last.nameWhenDestroyed, true)
       }
       ack({ ok: true })
     })

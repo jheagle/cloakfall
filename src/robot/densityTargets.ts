@@ -2,8 +2,9 @@ import treeloomMatrix from 'treeloom-matrix'
 import checkIfHitCell from '../utils/checkIfHitCell'
 import { bestTargets, hitChances, scoreTargets } from './densityScores'
 import type { Cell, ShotState } from './densityScores'
+import { getNameWhenDestroyed } from '../setup/gameOptions'
 import filterAdjacentPoints from '../utils/filterAdjacentPoints'
-import type { Player } from '../types'
+import type { Player, Ship } from '../types'
 import type { HeatCell } from './heatCell'
 import type { Point } from 'treeloom-matrix/dist/point/types'
 
@@ -12,6 +13,7 @@ const toCell = (point: { x: number, y: number }): Cell => ({ x: point.x, y: poin
 /**
  * Build what the robot is allowed to know about a victim: which cells were attacked, which of those were hits (the
  * hit parts of each ship, not the position of any part still unhit), and how many parts each unsunk ship has.
+ * With the house rule "Name ships only when destroyed", the hits on unsunk ships are known, but not whose they are.
  * Hit or miss is read from the ship parts' isHit flags, never from a tile's hasShip.
  * @param victim
  */
@@ -22,13 +24,15 @@ export const buildShotState = (victim: Player): ShotState => {
   const hits = hitParts.map(part => toCell(part.point))
   const hitKeys = new Set(hits.map(c => `${c.x},${c.y}`))
   const attacked = points.filter(p => checkIfHitCell(p, victim.board)).map(toCell)
+  const unsunk = victim.shipFleet.filter(ship => ship.status > 0)
+  const hitsOf = (ship: Ship): Cell[] => ship.parts.filter(part => part.isHit).map(part => toCell(part.point))
+  const unnamed = getNameWhenDestroyed(victim)
   return {
     size,
     misses: attacked.filter(c => !hitKeys.has(`${c.x},${c.y}`)),
     hits,
-    remaining: victim.shipFleet
-      .filter(ship => ship.status > 0)
-      .map(ship => ({ length: ship.parts.length, hits: ship.parts.filter(part => part.isHit).map(part => toCell(part.point)) }))
+    remaining: unsunk.map(ship => ({ length: ship.parts.length, hits: unnamed ? [] : hitsOf(ship) })),
+    unnamedHits: unnamed ? unsunk.flatMap(hitsOf) : []
   }
 }
 

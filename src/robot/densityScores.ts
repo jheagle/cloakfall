@@ -23,6 +23,8 @@ export interface ShotState {
   hits: Cell[]
   /** The ships which are not yet sunk. */
   remaining: RemainingShip[]
+  /** Hits on unsunk ships when nobody knows which ship each one struck (the house rule in setup/gameOptions.ts). */
+  unnamedHits?: Cell[]
 }
 
 /** Extra weight for placements which explain a ship that is already damaged, relative to a fresh ship. */
@@ -38,19 +40,38 @@ const keyOf = (cell: Cell): string => `${cell.x},${cell.y}`
 const placementsOf = (size: number, length: number): Cell[][] =>
   getLinesOfLength(point(size, size, 0), length)
 
+/** The same facts as a ShotState, as sets to look cells up in. */
+interface KnownCells {
+  misses: Set<string>
+  hits: Set<string>
+  unnamed: Set<string>
+}
+
+const knownCells = (state: ShotState): KnownCells => ({
+  misses: new Set(state.misses.map(keyOf)),
+  hits: new Set(state.hits.map(keyOf)),
+  unnamed: new Set((state.unnamedHits ?? []).map(keyOf))
+})
+
 /**
- * Whether a placement could be where a ship really is: it avoids misses, covers all of the ship's own known hits, and
- * touches no other ship's hit.
+ * How much a placement counts for a ship: 0 when the ship can't be there, 1 when it can, and more when it explains
+ * hits. It must avoid misses, cover all of the ship's own known hits, and touch no hit known to be another ship's. An
+ * unnamed hit may be this ship's: each one covered adds weight, but not all of its cells can be hit, or it had sunk.
  * @param placement
- * @param shipHitKeys
- * @param missKeys
- * @param hitKeys
+ * @param ship
+ * @param known
+ * @param damagedWeight
  */
-const consistent = (placement: Cell[], shipHitKeys: Set<string>, missKeys: Set<string>, hitKeys: Set<string>): boolean => {
+const placementWeight = (placement: Cell[], ship: RemainingShip, known: KnownCells, damagedWeight: number): number => {
   const keys = placement.map(keyOf)
-  if (keys.some(key => missKeys.has(key))) return false
-  if (keys.some(key => hitKeys.has(key) && !shipHitKeys.has(key))) return false
-  return [...shipHitKeys].every(key => keys.includes(key))
+  const own = new Set(ship.hits.map(keyOf))
+  if (keys.some(key => known.misses.has(key))) return 0
+  if (keys.some(key => known.hits.has(key) && !own.has(key) && !known.unnamed.has(key))) return 0
+  if (![...own].every(key => keys.includes(key))) return 0
+  if (own.size) return damagedWeight
+  const unnamed = keys.filter(key => known.unnamed.has(key)).length
+  if (unnamed === keys.length) return 0
+  return unnamed ? damagedWeight * unnamed : 1
 }
 
 /**
@@ -63,13 +84,12 @@ const consistent = (placement: Cell[], shipHitKeys: Set<string>, missKeys: Set<s
  */
 export const scoreTargets = (state: ShotState, damagedWeight: number = DAMAGED_WEIGHT, adjacentWeight: number = ADJACENT_WEIGHT): number[][] => {
   const scores = Array.from({ length: state.size }, () => Array(state.size).fill(0))
-  const missKeys = new Set(state.misses.map(keyOf))
-  const hitKeys = new Set(state.hits.map(keyOf))
+  const known = knownCells(state)
+  const { misses: missKeys, hits: hitKeys } = known
   for (const ship of state.remaining) {
-    const shipHitKeys = new Set(ship.hits.map(keyOf))
-    const weight = ship.hits.length ? damagedWeight : 1
     for (const placement of placementsOf(state.size, ship.length)) {
-      if (!consistent(placement, shipHitKeys, missKeys, hitKeys)) continue
+      const weight = placementWeight(placement, ship, known, damagedWeight)
+      if (!weight) continue
       for (const cell of placement) {
         if (!hitKeys.has(keyOf(cell)) && !missKeys.has(keyOf(cell))) {
           scores[cell.y][cell.x] += weight
@@ -77,13 +97,11 @@ export const scoreTargets = (state: ShotState, damagedWeight: number = DAMAGED_W
       }
     }
   }
-  for (const ship of state.remaining) {
-    for (const hit of ship.hits) {
-      for (const cell of edgeNeighbours(hit)) {
-        const inside = cell.x >= 0 && cell.y >= 0 && cell.x < state.size && cell.y < state.size
-        if (inside && !hitKeys.has(keyOf(cell)) && !missKeys.has(keyOf(cell))) {
-          scores[cell.y][cell.x] += adjacentWeight
-        }
+  for (const hit of [...state.remaining.flatMap(ship => ship.hits), ...(state.unnamedHits ?? [])]) {
+    for (const cell of edgeNeighbours(hit)) {
+      const inside = cell.x >= 0 && cell.y >= 0 && cell.x < state.size && cell.y < state.size
+      if (inside && !hitKeys.has(keyOf(cell)) && !missKeys.has(keyOf(cell))) {
+        scores[cell.y][cell.x] += adjacentWeight
       }
     }
   }
@@ -113,15 +131,14 @@ export const bestTargets = (scores: number[][]): Cell[] => {
  */
 export const hitChances = (state: ShotState, damagedWeight: number = DAMAGED_WEIGHT): number[][] => {
   const chances = Array.from({ length: state.size }, () => Array(state.size).fill(0))
-  const missKeys = new Set(state.misses.map(keyOf))
-  const hitKeys = new Set(state.hits.map(keyOf))
+  const known = knownCells(state)
+  const { misses: missKeys, hits: hitKeys } = known
   for (const ship of state.remaining) {
-    const shipHitKeys = new Set(ship.hits.map(keyOf))
-    const weight = ship.hits.length ? damagedWeight : 1
     const counts = Array.from({ length: state.size }, () => Array(state.size).fill(0))
     let total = 0
     for (const placement of placementsOf(state.size, ship.length)) {
-      if (!consistent(placement, shipHitKeys, missKeys, hitKeys)) continue
+      const weight = placementWeight(placement, ship, known, damagedWeight)
+      if (!weight) continue
       total += weight
       for (const cell of placement) {
         if (!hitKeys.has(keyOf(cell)) && !missKeys.has(keyOf(cell))) {

@@ -154,6 +154,7 @@ describe('payloads from clients are never trusted', () => {
     expect(await emit(host, 'startGame', { hints: 'loud' })).toEqual({ error: 'Unknown hint setting' })
     expect(await emit(host, 'startGame', { hints: 'on', robots: 'all' })).toEqual({ error: 'The number of robots must be a whole number' })
     expect(await emit(host, 'startGame', { hints: 'on', robots: 1.5 })).toEqual({ error: 'The number of robots must be a whole number' })
+    expect(await emit(host, 'startGame', { hints: 'on', nameWhenDestroyed: 'yes' })).toEqual({ error: 'Naming ships only when destroyed must be on or off' })
     expect(await emit(host, 'startGame', { hints: 'on' })).toEqual({ started: true })
   })
 })
@@ -1167,7 +1168,7 @@ describe('the usage log (usage.ts): anonymous lines per event, and totals on /st
     await emit(connect(), 'joinRoom', { roomCode, name: 'Bob' })
     const leaver = connect()
     await emit(leaver, 'joinRoom', { roomCode, name: 'Cyd' })
-    expect(await emit(host, 'startGame', { hints: 'on', robots: 1 })).toEqual({ started: true })
+    expect(await emit(host, 'startGame', { hints: 'on', robots: 1, nameWhenDestroyed: true })).toEqual({ started: true })
     expect(await emit(host, 'hostGameAction', { action: 'restart' })).toEqual({ ok: true })
     leaver.close()
     await wait(150)
@@ -1180,9 +1181,9 @@ describe('the usage log (usage.ts): anonymous lines per event, and totals on /st
       { usage: 'room-created' },
       { usage: 'room-joined', players: 2 },
       { usage: 'room-joined', players: 3 },
-      { usage: 'game-started', humans: 3, robots: 1, hints: 'on', restart: false },
+      { usage: 'game-started', humans: 3, robots: 1, hints: 'on', nameWhenDestroyed: true, restart: false },
       { usage: 'game-stopped', reason: 'restart', humans: 3, robots: 1, minutes: 0 },
-      { usage: 'game-started', humans: 3, robots: 1, hints: 'on', restart: true },
+      { usage: 'game-started', humans: 3, robots: 1, hints: 'on', nameWhenDestroyed: true, restart: true },
       { usage: 'player-left', during: 'game', players: 2 },
       { usage: 'game-stopped', reason: 'lobby', humans: 3, robots: 1, minutes: 0 },
       { usage: 'room-closed', reason: 'host-left', players: 2, games: 2, minutes: 0 }
@@ -1222,7 +1223,7 @@ describe('the usage log (usage.ts): anonymous lines per event, and totals on /st
     await wait(150)
 
     expect(usages().filter(line => String(line.usage).startsWith('game-'))).toEqual([
-      { usage: 'game-started', humans: 2, robots: 0, hints: 'off', restart: false },
+      { usage: 'game-started', humans: 2, robots: 0, hints: 'off', nameWhenDestroyed: false, restart: false },
       { usage: 'game-finished', humans: 2, robots: 0, minutes: 0, turns: 14 }
     ])
   })

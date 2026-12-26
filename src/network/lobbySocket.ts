@@ -238,8 +238,8 @@ export const onRoomClosed = (callback: () => void): void => {
 /** The host starts the game: every connected player becomes a human player, in the room's own join order, and
  * `robots` (if any) fill whatever seats are still empty - the server validates this against the room's actual
  * remaining capacity. */
-export const startGame = (hints: HintSetting, robots: number = 0): Promise<{ started: true } | { error: string }> =>
-  request('startGame', { hints, robots })
+export const startGame = (hints: HintSetting, robots: number = 0, nameWhenDestroyed: boolean = false): Promise<{ started: true } | { error: string }> =>
+  request('startGame', { hints, robots, nameWhenDestroyed })
 
 /** Be told whenever the game's state changes - the redacted view of the whole screen, for this connection alone.
  * Replaces any previous listener rather than adding another - a rematch (see remotePlayAgainListener.ts,

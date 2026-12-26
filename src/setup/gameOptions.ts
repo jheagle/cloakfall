@@ -14,6 +14,18 @@ export const setHintSetting = (item: DomItem, hints: HintSetting): void => {
 }
 
 /**
+ * The house rule "Name ships only when destroyed" (CLOA-28): a hit says only that it is one, and its ship is named once
+ * its last part is hit. Until then nothing may tell which ship was hit: not the fleet list, not the player's
+ * percentage, not what the server sends, and the robots and the sensor scan don't know it either.
+ * @param item
+ */
+export const getNameWhenDestroyed = (item: DomItem): boolean => getSession(item).nameWhenDestroyed
+
+export const setNameWhenDestroyed = (item: DomItem, nameWhenDestroyed: boolean): void => {
+  getSession(item).nameWhenDestroyed = nameWhenDestroyed
+}
+
+/**
  * The game type chosen on the entry screen: one player against robots, multiplayer with two to four humans, or a battle
  * of robots only.
  */

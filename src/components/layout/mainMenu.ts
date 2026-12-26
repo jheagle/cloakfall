@@ -153,6 +153,14 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                   nodeName: 'div',
                   attributes: { className: 'form-group' },
                   children: [
+                    { nodeName: 'label', attributes: { for: 'waiting-room-name-when-destroyed', innerText: 'Name ships only when destroyed' } },
+                    { nodeName: 'input', attributes: { id: 'waiting-room-name-when-destroyed', name: 'waiting-room-name-when-destroyed', type: 'checkbox' } }
+                  ]
+                },
+                {
+                  nodeName: 'div',
+                  attributes: { className: 'form-group' },
+                  children: [
                     { nodeName: 'label', attributes: { for: 'waiting-room-robots', innerText: 'Robots (fill empty seats)' } },
                     { nodeName: 'input', attributes: { id: 'waiting-room-robots', name: 'waiting-room-robots', type: 'number', value: 0, min: 0, max: 0 } }
                   ]
@@ -219,6 +227,14 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                     { nodeName: 'option', attributes: { value: 'on', innerHTML: 'On for everyone' } }
                   ]
                 }
+              ]
+            },
+            {
+              nodeName: 'div',
+              attributes: { className: 'form-group rules-group' },
+              children: [
+                { nodeName: 'label', attributes: { for: 'name-when-destroyed', innerText: 'Name ships only when destroyed' } },
+                { nodeName: 'input', attributes: { id: 'name-when-destroyed', name: 'name-when-destroyed', type: 'checkbox' } }
               ]
             },
             {
