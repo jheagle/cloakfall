@@ -154,6 +154,32 @@ describe('remote placement: the server-side deadline', () => {
   })
 })
 
+describe('remote placement: a ship started but not finished leaves no marks', () => {
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => jest.useRealTimers())
+
+  /** Tiles still marked as a start (yellow outline) or a possible end. Everyone sees them once placement is over. */
+  const marked = player => treeloomMatrix.getLayerPoints(player.board, 0)
+    .map(({ x, y }) => tile(player, x, y).attributes)
+    .filter(({ className, style }) => className.includes('valid-end') || style?.outline)
+
+  test('when the time runs out', () => {
+    const { players } = setUp(2)
+    handleRemoteBoardClick(tile(players[0], 2, 5), players[0].board)
+    expect(marked(players[0]).length).toBeGreaterThan(1)
+    jest.advanceTimersByTime(PLACEMENT_TIMEOUT_MS + 1)
+    expect(players[0].shipFleet).toHaveLength(5)
+    expect(marked(players[0])).toEqual([])
+  })
+
+  test('when Randomise places the ships instead', () => {
+    const { players } = setUp(2)
+    handleRemoteBoardClick(tile(players[0], 2, 5), players[0].board)
+    randomiseRemoteShips(players[0])
+    expect(marked(players[0])).toEqual([])
+  })
+})
+
 describe('remote placement: host-driven ordering', () => {
   beforeEach(() => jest.useFakeTimers())
   afterEach(() => jest.useRealTimers())

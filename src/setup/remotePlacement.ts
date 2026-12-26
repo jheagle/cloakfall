@@ -327,6 +327,9 @@ const autoFinishPlacement = (root: DomItemRoot): void => {
     // Only the still-pending ships - isValidPlacement already avoids the cells of whatever this player placed
     // manually before running out of time, so there is nothing to undo first.
     player.shipFleet = [...player.shipFleet, ...generateRandomFleet(state.pending, player.board, true)]
+    // A ship started but not finished: its marks would stay on the board, for everyone to see
+    state.start = null
+    showStart(player, null, 0)
     state.pending = []
     state.ready = true
     renderPanel(session, player)
@@ -361,6 +364,7 @@ export const randomiseRemoteShips = (player: Player): void => {
     return
   }
   clearBoard(player.board)
+  showStart(player, null, 0)
   player.shipFleet = generateRandomFleet(defaultShipSpecs, player.board, true)
   state.pending = []
   state.start = null
