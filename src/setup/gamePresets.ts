@@ -29,9 +29,9 @@ export interface GamePreset {
 // (and tighter than) humansRange[1] + robotsMax for multi specifically - several full-size boards at once is the
 // real constraint there, not either field alone.
 export const gamePresets: Record<string, GamePreset> = {
-  'preset-solo': { mode: 'solo', title: 'Lobby: Player vs Robots', humans: 1, robots: 1, humansShown: false, humansRange: [1, 1], robotsMin: 1, robotsMax: 8, totalMax: 9, firstShown: true, fixedHints: 'optional' },
-  'preset-multi': { mode: 'multi', title: 'Lobby: 2-4 Multiplayer', humans: 2, robots: 0, humansShown: true, humansRange: [2, 4], robotsMin: 0, robotsMax: 4, totalMax: 6, firstShown: false, fixedHints: null },
-  'preset-robots': { mode: 'robots', title: 'Lobby: Robot Battle', humans: 0, robots: 2, humansShown: false, humansRange: [0, 0], robotsMin: 2, robotsMax: 12, totalMax: 12, firstShown: true, fixedHints: 'off' }
+  'preset-solo': { mode: 'solo', title: 'Solo', humans: 1, robots: 1, humansShown: false, humansRange: [1, 1], robotsMin: 1, robotsMax: 8, totalMax: 9, firstShown: true, fixedHints: 'optional' },
+  'preset-multi': { mode: 'multi', title: 'On this device', humans: 2, robots: 0, humansShown: true, humansRange: [2, 4], robotsMin: 0, robotsMax: 4, totalMax: 6, firstShown: false, fixedHints: null },
+  'preset-robots': { mode: 'robots', title: 'Robot demo', humans: 0, robots: 2, humansShown: false, humansRange: [0, 0], robotsMin: 2, robotsMax: 12, totalMax: 12, firstShown: true, fixedHints: 'off' }
 }
 
 /**

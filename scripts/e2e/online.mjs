@@ -51,7 +51,8 @@ const startLobby = () => new Promise((resolve, reject) => {
 
 /** Host a room in one page, join it from the other, and get both through placement to the first turn. */
 const setUpGame = async (host, guest) => {
-  await clickLabel(host.page, 'Online Multiplayer')
+  await clickLabel(host.page, 'Multiplayer')
+  await clickLabel(host.page, 'Online')
   await clickLabel(host.page, 'Host a Game')
   await host.page.fill('#remote-room-name', 'Check')
   await host.page.fill('#remote-host-name', 'Host')
@@ -61,7 +62,8 @@ const setUpGame = async (host, guest) => {
     () => document.querySelector('.waiting-room-code')?.textContent.match(/\b[A-Z0-9]{4}\b/)?.[0]
   )).jsonValue()
 
-  await clickLabel(guest.page, 'Online Multiplayer')
+  await clickLabel(guest.page, 'Multiplayer')
+  await clickLabel(guest.page, 'Online')
   await clickLabel(guest.page, 'Join a Game')
   await guest.page.fill('#remote-code', code)
   await clickLabel(guest.page, 'Find Room')

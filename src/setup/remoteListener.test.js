@@ -87,6 +87,8 @@ describe('the Online Multiplayer tile and its lobby', () => {
     expect(byClass(doc, 'presets').element.style.display).toBe('none')
 
     byClass(doc, 'remote-back').element.click()
+    expect(byClass(doc, 'multi-choice').element.style.display).toBe('')
+    byClass(doc, 'multi-back').element.click()
     expect(byClass(doc, 'remote-entry').element.style.display).toBe('none')
     expect(byClass(doc, 'presets').element.style.display).toBe('')
   })

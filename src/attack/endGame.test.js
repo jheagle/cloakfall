@@ -97,7 +97,7 @@ describe('ending the game', () => {
     expect(document.querySelector('.presets').style.display).toBe('none')
     const lobby = document.querySelector('.main-menu-form')
     expect(lobby.style.display).not.toBe('none')
-    expect(document.querySelector('.lobby-title').innerHTML).toBe('Lobby: 2-4 Multiplayer')
+    expect(document.querySelector('.main-menu-form .lobby-title').innerHTML).toBe('On this device')
     expect(document.querySelector('input[name=human-players]').value).toBe('2')
   })
   test('Play Again starts a new robots-only game straight away: no placement needed', async () => {

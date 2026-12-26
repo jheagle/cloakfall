@@ -2,7 +2,7 @@ import treeloom from 'treeloom'
 import { connectLobbySocket, createRoom, joinRoom, peekRoom, onBackToLobby, onRoomUpdate, onRoomClosed, disconnectLobbySocket, getSeatId, onReconnect, onSeatTaken, resumeSeat, startGame, storedSeat } from '../network/lobbySocket'
 import { enterRemoteGame, leaveRemoteGame } from '../network/remoteGame'
 import startMenu from './startMenu'
-import { show, update } from './showLobby'
+import { show, showScreen, update } from './showLobby'
 import type { DomItem, DomItemRoot } from 'treeloom/dist/domItem/types'
 import type { HintSetting } from './gameOptions'
 import type { RoomState } from '../../server/lobbyServer'
@@ -110,13 +110,12 @@ const takeSeatBack = async (menu: DomItem, entry: DomItem, roomCode: string): Pr
   enterWaitingRoom(menu, answer)
 }
 
-/** Show the remote entry area in place of the game-type tiles - either the Host/Join choice (no code yet, the
- * Online Multiplayer tile itself), or (a shared join link - see main.ts) straight to the Join confirm panel
+/** Show the remote entry area - either the Host/Join choice (no code yet, Multiplayer's
+ * Online button), or (a shared join link - see main.ts) straight to the Join confirm panel
  * once that code's own room has been found. */
 export const showRemoteEntry = (menu: DomItem, roomCode: string = ''): void => {
   const entry = treeloom.getChildrenByClass('remote-entry', menu)[0]
-  show(treeloom.getChildrenByClass('presets', menu)[0], false)
-  show(entry, true)
+  showScreen(menu, 'remote-entry')
   if (roomCode) {
     // eslint-disable-next-line no-void -- marks this unawaited promise as deliberate (showRemoteEntry is not async)
     void (storedSeat(roomCode) ? takeSeatBack(menu, entry, roomCode) : peekAndConfirm(entry, roomCode))
@@ -168,14 +167,12 @@ const leaveToPresets = (menu: DomItem, message: string = ''): void => {
   keepAwake(false)
   history.replaceState(null, '', location.pathname)
   pendingJoinCode = null
-  show(treeloom.getChildrenByClass('waiting-room', menu)[0], false)
   const entry = treeloom.getChildrenByClass('remote-entry', menu)[0]
   update(treeloom.getChildrenByClass('remote-choice-status', entry)[0], { innerHTML: message })
-  show(entry, Boolean(message))
+  showScreen(menu, message ? 'remote-entry' : 'presets')
   if (message) {
     showSubPanel(entry, 'remote-choice')
   }
-  show(treeloom.getChildrenByClass('presets', menu)[0], !message)
 }
 
 /** Once a room is created or joined (or a finished game's Play Again brings everyone back to it - see
@@ -227,17 +224,11 @@ export const enterWaitingRoom = (menu: DomItem, state: RoomState): void => {
   // enters the rendered game the same way instead of only the one who clicked Start.
   connectLobbySocket().once('gameUpdate', firstUpdate => enterRemoteGame(treeloom.getTopParentItem(menu), firstUpdate))
   renderRoomState(menu, state)
-  // Hides both the game-type tiles and the whole remote-entry area - normally only remote-entry is still
-  // showing by this point, but Play Again (see remotePlayAgainListener.ts) re-enters the waiting room straight
-  // from a freshly rendered menu, where the tiles are visible by default - showing the waiting room has to hide
-  // both regardless of how it got here, not rely on a different step somewhere else having already hidden one.
-  show(treeloom.getChildrenByClass('presets', menu)[0], false)
-  show(treeloom.getChildrenByClass('remote-entry', menu)[0], false)
-  show(treeloom.getChildrenByClass('waiting-room', menu)[0], true)
+  showScreen(menu, 'waiting-room')
 }
 
 /**
- * The Online Multiplayer tile, its Host/Join choice and forms, and the waiting room it leads to. Room/presence
+ * Multiplayer's Online button, its Host/Join choice and forms, and the waiting room it leads to. Room/presence
  * only - actual gameplay over the socket is a separate, later piece.
  * @param e
  * @param target
@@ -256,8 +247,7 @@ const remoteListener = async (e: Event, target: DomItem): Promise<void> => {
     return
   }
   if (className.includes('remote-back')) {
-    show(entry, false)
-    show(treeloom.getChildrenByClass('presets', menu)[0], true)
+    showScreen(menu, 'multi-choice')
     return
   }
   if (className.includes('remote-sub-back')) {

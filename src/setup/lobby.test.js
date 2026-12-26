@@ -40,12 +40,44 @@ describe('the lobby', () => {
     expect(field(doc, 'robot-players').value).toBe(robots)
   })
 
-  test('Back hides the lobby and shows the game types again', () => {
+  const shown = doc => ['presets', 'multi-choice', 'remote-entry', 'waiting-room', 'main-menu-form']
+    .filter(name => menuItem(doc, name).element.style.display !== 'none')
+  const press = (doc, name) => menuItem(doc, name).element.click()
+
+  test('Multiplayer asks where to play, and each Back goes one screen back', () => {
     const doc = openMenu()
-    menuItem(doc, 'preset-multi').element.click()
-    menuItem(doc, 'lobby-back').element.click()
-    expect(lobby(doc).element.style.display).toBe('none')
-    expect(menuItem(doc, 'presets').element.style.display).toBe('')
+    expect(shown(doc)).toEqual(['presets'])
+    press(doc, 'choose-multiplayer')
+    expect(shown(doc)).toEqual(['multi-choice'])
+    press(doc, 'preset-multi')
+    expect(shown(doc)).toEqual(['main-menu-form'])
+    press(doc, 'lobby-back')
+    expect(shown(doc)).toEqual(['multi-choice'])
+    press(doc, 'preset-remote')
+    expect(shown(doc)).toEqual(['remote-entry'])
+    press(doc, 'remote-back')
+    expect(shown(doc)).toEqual(['multi-choice'])
+    press(doc, 'multi-back')
+    expect(shown(doc)).toEqual(['presets'])
+  })
+
+  test.each(['preset-solo', 'preset-robots'])('Back from %s goes to the first choices, also after a look at multiplayer', preset => {
+    const doc = openMenu()
+    press(doc, 'choose-multiplayer')
+    press(doc, 'preset-multi')
+    press(doc, 'lobby-back')
+    press(doc, 'multi-back')
+    press(doc, preset)
+    press(doc, 'lobby-back')
+    expect(shown(doc)).toEqual(['presets'])
+  })
+
+  test('a lobby leaves the online screen its own title', () => {
+    const doc = openMenu()
+    const title = () => menuItem(doc, 'remote-choice').element.querySelector('.lobby-title').innerHTML
+    const before = title()
+    press(doc, 'preset-solo')
+    expect(title()).toBe(before)
   })
 
   test('the hint setting is chosen in the lobby; Optional is the default', () => {
@@ -115,13 +147,13 @@ describe('the lobby', () => {
   })
 
   test.each([
-    ['preset-solo', 'Lobby: Player vs Robots', 'none', '1', '1'],
-    ['preset-multi', 'Lobby: 2-4 Multiplayer', '', '2', '0'],
-    ['preset-robots', 'Lobby: Robot Battle', 'none', '0', '2']
+    ['preset-solo', 'Solo', 'none', '1', '1'],
+    ['preset-multi', 'On this device', '', '2', '0'],
+    ['preset-robots', 'Robot demo', 'none', '0', '2']
   ])('%s is titled %s, shows humans: %s, and has the limits for each', (preset, title, humansShown, humanMin, robotMin) => {
     const doc = openMenu()
     menuItem(doc, preset).element.click()
-    expect(menuItem(doc, 'lobby-title').element.innerHTML).toBe(title)
+    expect(lobby(doc).element.querySelector('.lobby-title').innerHTML).toBe(title)
     expect(menuItem(doc, 'human-group').element.style.display).toBe(humansShown)
     expect(field(doc, 'human-players').min).toBe(humanMin)
     expect(field(doc, 'robot-players').min).toBe(robotMin)

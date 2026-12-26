@@ -581,6 +581,9 @@ name during their own handoff screen (see placement.ts&#39;s nameInput), since t
 <dt><a href="#show">show(item, shown)</a></dt>
 <dd><p>Show or hide an item by its display style.</p>
 </dd>
+<dt><a href="#showScreen">showScreen(menu, screen)</a></dt>
+<dd><p>Show one of the menu&#39;s screens and hide the others.</p>
+</dd>
 <dt><a href="#showLobby">showLobby(menu, preset, values)</a></dt>
 <dd><p>Show the lobby for a game type, inside an already-rendered main menu: sets its title and field limits from the
 preset, fills in the given values (or the preset&#39;s own defaults), and reveals it in place of the game types.</p>
@@ -727,8 +730,8 @@ back with the kept token and show the waiting room (a game on, its first push fo
 gone falls back to joining the room by its code, as a shared link does.</p>
 </dd>
 <dt><a href="#showRemoteEntry">showRemoteEntry()</a></dt>
-<dd><p>Show the remote entry area in place of the game-type tiles - either the Host/Join choice (no code yet, the
-Online Multiplayer tile itself), or (a shared join link - see main.ts) straight to the Join confirm panel
+<dd><p>Show the remote entry area - either the Host/Join choice (no code yet, Multiplayer&#39;s
+Online button), or (a shared join link - see main.ts) straight to the Join confirm panel
 once that code&#39;s own room has been found.</p>
 </dd>
 <dt><a href="#renderRoomState">renderRoomState()</a></dt>
@@ -744,7 +747,7 @@ message (the room closed on its own), show it on the Host/Join choice panel inst
 took it. Leave whatever is on screen (the game too) and show why on the Host/Join choice.</p>
 </dd>
 <dt><a href="#remoteListener">remoteListener(e, target)</a></dt>
-<dd><p>The Online Multiplayer tile, its Host/Join choice and forms, and the waiting room it leads to. Room/presence
+<dd><p>Multiplayer&#39;s Online button, its Host/Join choice and forms, and the waiting room it leads to. Room/presence
 only - actual gameplay over the socket is a separate, later piece.</p>
 </dd>
 <dt><a href="#remoteLeaveListener">remoteLeaveListener(e, target)</a></dt>
@@ -780,8 +783,8 @@ Leave game (setup/gameActions.ts), mid-game included: the server takes a player 
 <dd><p>Remember the name the player used (after a room took it).</p>
 </dd>
 <dt><a href="#presetListener">presetListener(e, target)</a></dt>
-<dd><p>The game types on the entry screen. Each reveals the lobby for that type (see showLobby). Back hides the lobby
-again. Presets (and Back) are told apart by their class names, so one listener handles all of them.</p>
+<dd><p>The choices on the entry screen. A game type shows its lobby (see showLobby); Multiplayer asks first where to play.
+Back goes one screen back. The buttons are told apart by their class names, so one listener handles all of them.</p>
 </dd>
 <dt><a href="#playerColour">playerColour(index)</a></dt>
 <dd><p>The colour for the player at this position in the game.</p>
@@ -1485,7 +1488,7 @@ to clear it. maxlength is the lobby&#39;s own limit (server/validate.ts), so a n
 </dd>
 <dt><a href="#mainMenu">mainMenu()</a></dt>
 <dd><p>The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
-game: how many humans and robots, the hint setting, and who goes first. Start in the lobby submits the form, as before.</p>
+game: how many humans and robots, the hint setting, and who goes first. Multiplayer asks where to play before that.</p>
 </dd>
 <dt><a href="#finalScore">finalScore(players)</a></dt>
 <dd><p>Display the final scores after a game has ended, with three ways to go on: Play Again (same settings,
@@ -2746,6 +2749,18 @@ Show or hide an item by its display style.
 | item | 
 | shown | 
 
+<a name="showScreen"></a>
+
+## showScreen(menu, screen)
+Show one of the menu's screens and hide the others.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| menu | 
+| screen | 
+
 <a name="showLobby"></a>
 
 ## showLobby(menu, preset, values)
@@ -3054,8 +3069,8 @@ gone falls back to joining the room by its code, as a shared link does.
 <a name="showRemoteEntry"></a>
 
 ## showRemoteEntry()
-Show the remote entry area in place of the game-type tiles - either the Host/Join choice (no code yet, the
-Online Multiplayer tile itself), or (a shared join link - see main.ts) straight to the Join confirm panel
+Show the remote entry area - either the Host/Join choice (no code yet, Multiplayer's
+Online button), or (a shared join link - see main.ts) straight to the Join confirm panel
 once that code's own room has been found.
 
 **Kind**: global function  
@@ -3089,7 +3104,7 @@ took it. Leave whatever is on screen (the game too) and show why on the Host/Joi
 <a name="remoteListener"></a>
 
 ## remoteListener(e, target)
-The Online Multiplayer tile, its Host/Join choice and forms, and the waiting room it leads to. Room/presence
+Multiplayer's Online button, its Host/Join choice and forms, and the waiting room it leads to. Room/presence
 only - actual gameplay over the socket is a separate, later piece.
 
 **Kind**: global function  
@@ -3167,8 +3182,8 @@ Remember the name the player used (after a room took it).
 <a name="presetListener"></a>
 
 ## presetListener(e, target)
-The game types on the entry screen. Each reveals the lobby for that type (see showLobby). Back hides the lobby
-again. Presets (and Back) are told apart by their class names, so one listener handles all of them.
+The choices on the entry screen. A game type shows its lobby (see showLobby); Multiplayer asks first where to play.
+Back goes one screen back. The buttons are told apart by their class names, so one listener handles all of them.
 
 **Kind**: global function  
 
@@ -4986,7 +5001,7 @@ to clear it. maxlength is the lobby's own limit (server/validate.ts), so a name 
 
 ## mainMenu()
 The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
-game: how many humans and robots, the hint setting, and who goes first. Start in the lobby submits the form, as before.
+game: how many humans and robots, the hint setting, and who goes first. Multiplayer asks where to play before that.
 
 **Kind**: global function  
 <a name="finalScore"></a>

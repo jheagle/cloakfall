@@ -37,7 +37,7 @@ const nameField = (id: string, label: string, kind: 'player' | 'lobby', max: num
 
 /**
  * The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
- * game: how many humans and robots, the hint setting, and who goes first. Start in the lobby submits the form, as before.
+ * game: how many humans and robots, the hint setting, and who goes first. Multiplayer asks where to play before that.
  */
 const mainMenu = (): DomItem => treeloom.createDomItem({
   nodeName: 'div',
@@ -70,10 +70,19 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
             className: 'presets'
           },
           children: [
-            { nodeName: 'button', attributes: { className: 'preset-solo', type: 'button', innerHTML: '1 player vs robots' }, eventListeners: { click: listener('presetListener') } },
-            { nodeName: 'button', attributes: { className: 'preset-multi', type: 'button', innerHTML: 'Multiplayer (2 to 4 players, one screen)' }, eventListeners: { click: listener('presetListener') } },
-            { nodeName: 'button', attributes: { className: 'preset-robots', type: 'button', innerHTML: 'Robots only' }, eventListeners: { click: listener('presetListener') } },
-            { nodeName: 'button', attributes: { className: 'preset-remote', type: 'button', innerHTML: 'Online Multiplayer' }, eventListeners: { click: listener('remoteListener') } }
+            { nodeName: 'button', attributes: { className: 'preset-solo', type: 'button', innerHTML: 'Solo (you against robots)' }, eventListeners: { click: listener('presetListener') } },
+            { nodeName: 'button', attributes: { className: 'choose-multiplayer', type: 'button', innerHTML: 'Multiplayer' }, eventListeners: { click: listener('presetListener') } },
+            { nodeName: 'button', attributes: { className: 'preset-robots', type: 'button', innerHTML: 'Watch a robot demo' }, eventListeners: { click: listener('presetListener') } }
+          ]
+        },
+        {
+          nodeName: 'div',
+          attributes: { className: 'multi-choice', style: { display: 'none' } },
+          children: [
+            { nodeName: 'button', attributes: { className: 'multi-back', type: 'button', innerHTML: 'Back' }, eventListeners: { click: listener('presetListener') } },
+            { nodeName: 'h2', attributes: { innerHTML: 'Multiplayer' } },
+            { nodeName: 'button', attributes: { className: 'preset-multi', type: 'button', innerHTML: 'On this device (2 to 4 players)' }, eventListeners: { click: listener('presetListener') } },
+            { nodeName: 'button', attributes: { className: 'preset-remote', type: 'button', innerHTML: 'Online' }, eventListeners: { click: listener('remoteListener') } }
           ]
         },
         {
