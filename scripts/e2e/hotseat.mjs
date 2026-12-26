@@ -14,6 +14,7 @@ await runCheck('local multiplayer (hot-seat)', async () => {
   const { page, problems } = await openGame(browser, url)
   const started = Date.now()
   await clickLabel(page, 'Multiplayer')
+  await clickLabel(page, 'On this device (2 to 4 players)')
   await clickLabel(page, 'Start')
   for (let player = 0; player < 2; player++) {
     await clickLabel(page, 'Continue')

@@ -21,6 +21,19 @@ export const update = (item: DomItem, attributes: object): void => {
  */
 export const show = (item: DomItem, shown: boolean): void => update(item, { style: { display: shown ? '' : 'none' } })
 
+/** The menu's screens: only one shows at a time (mainMenu.ts). */
+export type MenuScreen = 'presets' | 'multi-choice' | 'remote-entry' | 'waiting-room' | 'main-menu-form'
+
+const SCREENS: MenuScreen[] = ['presets', 'multi-choice', 'remote-entry', 'waiting-room', 'main-menu-form']
+
+/**
+ * Show one of the menu's screens and hide the others.
+ * @param menu
+ * @param screen
+ */
+export const showScreen = (menu: DomItem, screen: MenuScreen): void =>
+  SCREENS.forEach(name => show(treeloom.getChildrenByClass(name, menu)[0], name === screen))
+
 /** The values a lobby is shown with: a preset's own defaults, unless told otherwise. */
 export interface LobbyValues {
   humans?: number
@@ -38,7 +51,6 @@ export interface LobbyValues {
  */
 export const showLobby = (menu: DomItem, preset: GamePreset, values: LobbyValues = {}): void => {
   const form = treeloom.getChildrenByClass('main-menu-form', menu)[0]
-  const presets = treeloom.getChildrenByClass('presets', menu)[0]
   setGameMode(menu, preset.mode)
   const humanInput = treeloom.getChildrenByName('human-players', form)[0]
   const robotInput = treeloom.getChildrenByName('robot-players', form)[0]
@@ -50,9 +62,8 @@ export const showLobby = (menu: DomItem, preset: GamePreset, values: LobbyValues
   ;(treeloom.getChildrenByName('first-go-first', form)[0].element as HTMLInputElement).checked = values.firstGoesFirst ?? true
   ;(treeloom.getChildrenByName('hint-setting', form)[0].element as HTMLSelectElement).value = values.hints ?? 'optional'
   update(treeloom.getChildrenByClass('human-group', form)[0], { style: { display: preset.humansShown ? '' : 'none' } })
-  update(treeloom.getChildrenByClass('lobby-title', menu)[0], { innerHTML: preset.title })
+  update(treeloom.getChildrenByClass('lobby-title', form)[0], { innerHTML: preset.title })
   update(treeloom.getChildrenByClass('first-group', form)[0], { style: { display: preset.firstShown ? '' : 'none' } })
   update(treeloom.getChildrenByClass('hints-group', form)[0], { style: { display: preset.fixedHints === null ? '' : 'none' } })
-  show(presets, false)
-  show(form, true)
+  showScreen(menu, 'main-menu-form')
 }
