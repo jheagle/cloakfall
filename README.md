@@ -991,6 +991,11 @@ itself, so everything the game renders is inside the main landmark. The tree kee
 <dt><a href="#presetForMode">presetForMode(mode)</a></dt>
 <dd><p>The preset for a given game mode, so the lobby can be shown for it without a preset button having been clicked.</p>
 </dd>
+<dt><a href="#getNameWhenDestroyed">getNameWhenDestroyed(item)</a></dt>
+<dd><p>The house rule &quot;Name ships only when destroyed&quot; (CLOA-28): a hit says only that it is one, and its ship is named once
+its last part is hit. Until then nothing may tell which ship was hit: not the fleet list, not the player&#39;s
+percentage, not what the server sends, and the robots and the sensor scan don&#39;t know it either.</p>
+</dd>
 <dt><a href="#isOnline">isOnline()</a></dt>
 <dd><p>Whether this page is showing an online game (rendered from the server&#39;s pushes: remoteGame.ts sets forwarding).</p>
 </dd>
@@ -1054,6 +1059,7 @@ cell. Nothing is drawn while choosing: only the shot shows (only the current att
 <dt><a href="#buildShotState">buildShotState(victim)</a></dt>
 <dd><p>Build what the robot is allowed to know about a victim: which cells were attacked, which of those were hits (the
 hit parts of each ship, not the position of any part still unhit), and how many parts each unsunk ship has.
+With the house rule &quot;Name ships only when destroyed&quot;, the hits on unsunk ships are known, but not whose they are.
 Hit or miss is read from the ship parts&#39; isHit flags, never from a tile&#39;s hasShip.</p>
 </dd>
 <dt><a href="#refineTies">refineTies(cells)</a></dt>
@@ -1071,9 +1077,10 @@ checkerboard among them). <code>targets</code> is never empty while a ship remai
 <dt><a href="#bestHitChance">bestHitChance(victim)</a></dt>
 <dd><p>The best chance that a shot at this player&#39;s board hits a ship: the highest per-cell hit chance.</p>
 </dd>
-<dt><a href="#consistent">consistent(placement, shipHitKeys, missKeys, hitKeys)</a></dt>
-<dd><p>Whether a placement could be where a ship really is: it avoids misses, covers all of the ship&#39;s own known hits, and
-touches no other ship&#39;s hit.</p>
+<dt><a href="#placementWeight">placementWeight(placement, ship, known, damagedWeight)</a></dt>
+<dd><p>How much a placement counts for a ship: 0 when the ship can&#39;t be there, 1 when it can, and more when it explains
+hits. It must avoid misses, cover all of the ship&#39;s own known hits, and touch no hit known to be another ship&#39;s. An
+unnamed hit may be this ship&#39;s: each one covered adds weight, but not all of its cells can be hit, or it had sunk.</p>
 </dd>
 <dt><a href="#scoreTargets">scoreTargets(state, damagedWeight, adjacentWeight)</a></dt>
 <dd><p>Score every cell by how many ways the remaining ships could still cover it. Each ship contributes every placement
@@ -1208,11 +1215,12 @@ unhit ship&#39;s exact position through the rendered colour even with hasShip co
 for the same cells hasShip is cleared for keeps a legitimate hit&#39;s own red/white colouring (set afterwards by
 colourHitCell, both colours equally public) untouched.</p>
 </dd>
-<dt><a href="#redactShip">redactShip(ship)</a></dt>
+<dt><a href="#redactShip">redactShip(ship, nameWhenDestroyed)</a></dt>
 <dd><p>A ship, reduced to what is always public: its name, length and status - never its parts&#39; positions. parts is
 kept as an array of the right length (playerStats reads parts.length), but its entries are placeholders - a
 ship&#39;s parts are the same Tile objects the board holds, so leaving them as-is on a redacted clone would leak
-exact ship position through this second path even with the board&#39;s own tiles correctly redacted.</p>
+exact ship position through this second path even with the board&#39;s own tiles correctly redacted.
+With the house rule &quot;Name ships only when destroyed&quot;, a damaged ship&#39;s status is secret too: it reads as unhit.</p>
 </dd>
 <dt><a href="#classNameOf">classNameOf()</a></dt>
 <dd><p>The class name of an item, if it has one - the same lightweight check used throughout this file.</p>
@@ -1440,7 +1448,7 @@ its real point when the board is built.</p>
 <dt><a href="#shipHits">shipHits(ship)</a></dt>
 <dd><p>How many of a ship&#39;s parts are hit, from its health (status is the share of parts not hit).</p>
 </dd>
-<dt><a href="#shipLine">shipLine(ship)</a></dt>
+<dt><a href="#shipLine">shipLine(ship, nameWhenDestroyed)</a></dt>
 <dd><p>One ship&#39;s line in a fleet list: its name, then one pip per part, hit ones marked (CLOA-39). A sunk ship&#39;s line is
 crossed out (the is-sunk class). The pips are drawn by CSS, so a screen reader hears the words in the hidden span.</p>
 </dd>
@@ -3839,6 +3847,19 @@ The preset for a given game mode, so the lobby can be shown for it without a pre
 | --- |
 | mode | 
 
+<a name="getNameWhenDestroyed"></a>
+
+## getNameWhenDestroyed(item)
+The house rule "Name ships only when destroyed" (CLOA-28): a hit says only that it is one, and its ship is named once
+its last part is hit. Until then nothing may tell which ship was hit: not the fleet list, not the player's
+percentage, not what the server sends, and the robots and the sensor scan don't know it either.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| item | 
+
 <a name="isOnline"></a>
 
 ## isOnline()
@@ -4041,6 +4062,7 @@ Colour one cell's border (the sensor scan's shading, or back to normal).
 ## buildShotState(victim)
 Build what the robot is allowed to know about a victim: which cells were attacked, which of those were hits (the
 hit parts of each ship, not the position of any part still unhit), and how many parts each unsunk ship has.
+With the house rule "Name ships only when destroyed", the hits on unsunk ships are known, but not whose they are.
 Hit or miss is read from the ship parts' isHit flags, never from a tile's hasShip.
 
 **Kind**: global function  
@@ -4096,20 +4118,21 @@ The best chance that a shot at this player's board hits a ship: the highest per-
 | --- |
 | victim | 
 
-<a name="consistent"></a>
+<a name="placementWeight"></a>
 
-## consistent(placement, shipHitKeys, missKeys, hitKeys)
-Whether a placement could be where a ship really is: it avoids misses, covers all of the ship's own known hits, and
-touches no other ship's hit.
+## placementWeight(placement, ship, known, damagedWeight)
+How much a placement counts for a ship: 0 when the ship can't be there, 1 when it can, and more when it explains
+hits. It must avoid misses, cover all of the ship's own known hits, and touch no hit known to be another ship's. An
+unnamed hit may be this ship's: each one covered adds weight, but not all of its cells can be hit, or it had sunk.
 
 **Kind**: global function  
 
 | Param |
 | --- |
 | placement | 
-| shipHitKeys | 
-| missKeys | 
-| hitKeys | 
+| ship | 
+| known | 
+| damagedWeight | 
 
 <a name="scoreTargets"></a>
 
@@ -4398,17 +4421,19 @@ colourHitCell, both colours equally public) untouched.
 
 <a name="redactShip"></a>
 
-## redactShip(ship)
+## redactShip(ship, nameWhenDestroyed)
 A ship, reduced to what is always public: its name, length and status - never its parts' positions. parts is
 kept as an array of the right length (playerStats reads parts.length), but its entries are placeholders - a
 ship's parts are the same Tile objects the board holds, so leaving them as-is on a redacted clone would leak
 exact ship position through this second path even with the board's own tiles correctly redacted.
+With the house rule "Name ships only when destroyed", a damaged ship's status is secret too: it reads as unhit.
 
 **Kind**: global function  
 
 | Param |
 | --- |
 | ship | 
+| nameWhenDestroyed | 
 
 <a name="classNameOf"></a>
 
@@ -4896,15 +4921,16 @@ How many of a ship's parts are hit, from its health (status is the share of part
 
 <a name="shipLine"></a>
 
-## shipLine(ship)
+## shipLine(ship, nameWhenDestroyed)
 One ship's line in a fleet list: its name, then one pip per part, hit ones marked (CLOA-39). A sunk ship's line is
 crossed out (the is-sunk class). The pips are drawn by CSS, so a screen reader hears the words in the hidden span.
 
 **Kind**: global function  
 
-| Param |
-| --- |
-| ship | 
+| Param | Default | Description |
+| --- | --- | --- |
+| ship |  |  |
+| nameWhenDestroyed | <code>false</code> | the house rule (gameOptions.ts): a ship that isn't destroyed shows its size, not its hits |
 
 <a name="playerStats"></a>
 

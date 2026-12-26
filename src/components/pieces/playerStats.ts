@@ -1,4 +1,4 @@
-import { getHintSetting } from '../../setup/gameOptions'
+import { getHintSetting, getNameWhenDestroyed } from '../../setup/gameOptions'
 import type { DomItem, DomItemConfig } from 'treeloom/dist/domItem/types'
 import type { Player, Ship } from '../../types'
 import { htmlEscape } from 'si-funciona'
@@ -21,12 +21,14 @@ export const shipHits = (ship: Pick<Ship, 'status' | 'parts'>): number => Math.r
  * One ship's line in a fleet list: its name, then one pip per part, hit ones marked (CLOA-39). A sunk ship's line is
  * crossed out (the is-sunk class). The pips are drawn by CSS, so a screen reader hears the words in the hidden span.
  * @param ship
+ * @param nameWhenDestroyed the house rule (gameOptions.ts): a ship that isn't destroyed shows its size, not its hits
  */
-export const shipLine = (ship: Pick<Ship, 'name' | 'status' | 'parts'>): string => {
+export const shipLine = (ship: Pick<Ship, 'name' | 'status' | 'parts'>, nameWhenDestroyed: boolean = false): string => {
   const size = ship.parts.length
-  const hits = shipHits(ship)
+  const hidden = nameWhenDestroyed && ship.status > 0
+  const hits = hidden ? 0 : shipHits(ship)
   const pips = Array.from({ length: size }, (_, i) => `<span class="ship-pip${i < hits ? ' is-hit' : ''}"></span>`).join('')
-  const words = hits >= size ? 'sunk' : `${hits} of ${size} hit`
+  const words = hidden ? `size ${size}, not destroyed` : hits >= size ? 'sunk' : `${hits} of ${size} hit`
   return `<strong>${htmlEscape(ship.name)}</strong> <span class="ship-pips" aria-hidden="true">${pips}</span>` +
     `<span class="visually-hidden">: ${words}</span>`
 }
@@ -102,7 +104,7 @@ const playerStats = (player: Player, status: string = '', item: DomItem = player
           nodeName: 'li',
           attributes: {
             className: ship.status <= 0 ? 'ship-line is-sunk' : 'ship-line',
-            innerHTML: shipLine(ship)
+            innerHTML: shipLine(ship, getNameWhenDestroyed(item))
           }
         }))
       }

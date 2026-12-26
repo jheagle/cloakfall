@@ -293,7 +293,8 @@ const remoteListener = async (e: Event, target: DomItem): Promise<void> => {
     const waitingRoom = treeloom.getChildrenByClass('waiting-room', menu)[0]
     const hints = (treeloom.getChildrenByName('waiting-room-hints', waitingRoom)[0].element as HTMLSelectElement).value as HintSetting
     const robots = parseInt((treeloom.getChildrenByName('waiting-room-robots', waitingRoom)[0].element as HTMLInputElement).value) || 0
-    const ack = await startGame(hints, robots)
+    const nameWhenDestroyed = (treeloom.getChildrenByName('waiting-room-name-when-destroyed', waitingRoom)[0].element as HTMLInputElement).checked
+    const ack = await startGame(hints, robots, nameWhenDestroyed)
     if ('error' in ack) {
       update(treeloom.getChildrenByClass('waiting-room-status', waitingRoom)[0], { innerHTML: ack.error })
       return

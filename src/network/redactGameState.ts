@@ -3,6 +3,7 @@ import siFunciona, { htmlEscape } from 'si-funciona'
 import checkIfHitCell from '../utils/checkIfHitCell'
 import labelTile from '../cells/labelTile'
 import { roleFor } from '../attack/playerView'
+import { getNameWhenDestroyed } from '../setup/gameOptions'
 import { remotePlacementStage } from '../setup/remotePlacement'
 import type { RemoteStage } from '../setup/remotePlacement'
 import { PLAYER_CONTROLS_CLASS } from '../components/pieces/playerStats'
@@ -65,11 +66,13 @@ export const redactBoard = (board: Board, ownBoard: boolean): Board => {
  * kept as an array of the right length (playerStats reads parts.length), but its entries are placeholders - a
  * ship's parts are the same Tile objects the board holds, so leaving them as-is on a redacted clone would leak
  * exact ship position through this second path even with the board's own tiles correctly redacted.
+ * With the house rule "Name ships only when destroyed", a damaged ship's status is secret too: it reads as unhit.
  * @param ship
+ * @param nameWhenDestroyed
  */
-const redactShip = (ship: Ship): Ship => ({
+const redactShip = (ship: Ship, nameWhenDestroyed: boolean): Ship => ({
   name: ship.name,
-  status: ship.status,
+  status: nameWhenDestroyed && ship.status > 0 ? 100 : ship.status,
   parts: ship.parts.map(() => ({} as Tile))
 })
 
@@ -156,7 +159,8 @@ export const redactPlayer = (player: Player, viewer: Player): Player => {
   if (boardIndex !== -1) {
     clone.children[boardIndex] = clone.board
   }
-  clone.shipFleet = player.shipFleet.map(redactShip)
+  const nameWhenDestroyed = getNameWhenDestroyed(player)
+  clone.shipFleet = player.shipFleet.map(ship => redactShip(ship, nameWhenDestroyed))
   if (player !== viewer) {
     const panelIndex = clone.children.findIndex(child => classNameOf(child) === 'remote-placement-panel')
     if (panelIndex !== -1) {

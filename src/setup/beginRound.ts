@@ -1,6 +1,6 @@
 import treeloom from 'treeloom'
 import { startNewGame } from './startNewGame'
-import { getGameMode, setGameSettings } from './gameOptions'
+import { getGameMode, setGameSettings, setNameWhenDestroyed } from './gameOptions'
 import { presetForMode } from './gamePresets'
 import type { HintSetting } from './gameOptions'
 import type { DomItem } from 'treeloom/dist/domItem/types'
@@ -40,6 +40,8 @@ const beginRound = (e: Event, mainForm: DomItem): boolean => {
     robots = robots < 1 ? 1 : robots
   }
   setGameSettings(parent, { humans, robots, firstGoesFirst })
+  // Kept on the session, so Play Again and Restart keep it too
+  setNameWhenDestroyed(parent, mode !== 'robots' && (treeloom.getChildrenByName('name-when-destroyed', mainForm)[0].element as HTMLInputElement).checked)
   startNewGame(parent, humans, robots, firstGoesFirst, hints)
   return false
 }

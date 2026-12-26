@@ -1,4 +1,4 @@
-import { scoreTargets, bestTargets, DAMAGED_WEIGHT } from './densityScores'
+import { scoreTargets, bestTargets, DAMAGED_WEIGHT, hitChances } from './densityScores'
 
 const emptyState = (overrides = {}) => ({ size: 10, misses: [], hits: [], remaining: [], ...overrides })
 const at = (scores, x, y) => scores[y][x]
@@ -39,6 +39,23 @@ describe('scoreTargets', () => {
   test('with no remaining ships every score is zero', () => {
     const scores = scoreTargets(emptyState())
     expect(bestTargets(scores)).toEqual([])
+  })
+})
+
+describe('hits nobody has named (the house rule, CLOA-28)', () => {
+  const state = (unnamedHits, lengths, misses = []) =>
+    ({ size: 10, misses, hits: unnamedHits, remaining: lengths.map(length => ({ length, hits: [] })), unnamedHits })
+
+  test('two in a row point along their line, either end', () => {
+    const best = bestTargets(scoreTargets(state([{ x: 4, y: 4 }, { x: 5, y: 4 }], [2, 3, 4, 5])))
+    expect(best.map(({ x, y }) => `${x},${y}`).sort()).toEqual(['3,4', '6,4'])
+  })
+
+  test('a ship can\'t be where all of its cells are hit already: it would have been destroyed', () => {
+    const scores = scoreTargets(state([{ x: 0, y: 0 }, { x: 1, y: 0 }], [2], [{ x: 2, y: 0 }]), 100, 0)
+    expect(scores[1][0]).toBeGreaterThan(0)
+    expect(scores[1][1]).toBeGreaterThan(0)
+    expect(bestTargets(hitChances(state([{ x: 0, y: 0 }], [2], [{ x: 1, y: 0 }])))).toEqual([{ x: 0, y: 1 }])
   })
 })
 

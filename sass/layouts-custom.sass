@@ -719,8 +719,8 @@ body.has-turn-banner main.game > .boards
       padding: .8rem 1.8rem
       font-size: 1.6rem
 
-    // A dropdown gets a row of its own, so its longest choice isn't cut off
-    .form-group:has(select)
+    // A dropdown gets a row of its own, so its longest choice isn't cut off; so does a checkbox, for its long label
+    .form-group:has(select), .form-group:has([type=checkbox])
       width: 100%
 
     select

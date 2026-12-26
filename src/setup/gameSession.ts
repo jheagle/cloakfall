@@ -12,6 +12,8 @@ import type { Player } from '../types'
  */
 export interface GameSession {
   hints: HintSetting
+  /** The house rule "Name ships only when destroyed" (gameOptions.ts's getNameWhenDestroyed). */
+  nameWhenDestroyed: boolean
   mode: GameMode
   settings: GameSettings
   attackLock: { isLocked: boolean }
@@ -42,6 +44,7 @@ const sessions = new WeakMap<DomItemRoot, GameSession>()
 
 const defaultSession = (): GameSession => ({
   hints: 'optional',
+  nameWhenDestroyed: false,
   mode: 'robots',
   settings: { humans: 0, robots: 2, firstGoesFirst: true },
   attackLock: { isLocked: false },
