@@ -17,6 +17,7 @@
     "release": "GITHUB_TOKEN=${GITHUB_TOKEN:-$(gh auth token)} release-it",
     "release:dry-run": "GITHUB_TOKEN=${GITHUB_TOKEN:-$(gh auth token)} release-it --dry-run",
     "resolutions": "npx npm-force-resolutions",
+    "site": "npm run build && gulp copyFiles && node scripts/copy-status-page.js && npm run docs && npm --prefix ../joshuaheagle.local run build:fingerprint",
     "serve:lobby": "npm run build:lobby && node dist/server/server/lobbyServer.js",
     "test": "gulp testFull",
     "test:quick": "gulp testQuick",

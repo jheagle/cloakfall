@@ -75,15 +75,14 @@ players can see, plus one line counting dependency, tooling and docs updates. To
 
 After the release:
 
-1. **Website copy.** The website checkout must sit next to this repo (`../joshuaheagle.local`). `npm run build` doesn't
-   copy, so:
+1. **Website copy.** The website checkout must sit next to this repo (`../joshuaheagle.local`), up to date and with its
+   packages installed. Then:
    ```
-   npm run build && npx gulp copyFiles && npm run docs
-   cd ../joshuaheagle.local && npm run build:fingerprint && npm test
+   npm run site
+   cd ../joshuaheagle.local && npm test
    ```
-   `copyFiles` also copies this repo's `status.html`, which has no lobby tag: put the `cloakfall-lobby` meta tag
-   (above) back in the site's `projects/cloakfall/status.html`, or the status page always says the server is down
-   (CLOA-37). The website's `npm test` fails until it's there.
+   It builds the game, copies it, makes the docs and updates the links in `play.html` to the new files. `status.html`
+   gets the lobby server's address from the site's `play.html`, so nothing needs editing by hand.
    Open a website PR with `projects/cloakfall/` (bundle, CSS, `play.html` fingerprints, docs). Once it's merged, check
    `play.html` loads the new `cloakfall.js?v=...` and the bundle's `exports.version` is the new version.
 2. **Lobby server** (`cloakfall.joshuaheagle.com`: a VPS running this repo's `Dockerfile` behind a reverse proxy). On
