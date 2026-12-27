@@ -145,8 +145,8 @@ describe('readPlayers', () => {
       { role: 'target', name: 'Bob', status: 62.5, shots: 3 }
     ])
     expect(readPlayers(main)).toEqual([
-      { index: 0, id: 'rgb(255, 107, 107)', name: 'Ann', colour: 'rgb(255, 107, 107)', status: 100, turn: 'attacker', extraShots: 0, own: true, target: false, shots: 0, placed: true },
-      { index: 1, id: 'rgb(81, 207, 102)', name: 'Bob', colour: 'rgb(81, 207, 102)', status: 62.5, turn: '', extraShots: 0, own: false, target: true, shots: 3, placed: true }
+      { index: 0, id: 'rgb(255, 107, 107)', name: 'Ann', colour: 'rgb(255, 107, 107)', status: 100, turn: 'attacker', extraShots: 0, shotsLeft: 0, own: true, target: false, shots: 0, placed: true },
+      { index: 1, id: 'rgb(81, 207, 102)', name: 'Bob', colour: 'rgb(81, 207, 102)', status: 62.5, turn: '', extraShots: 0, shotsLeft: 0, own: false, target: true, shots: 3, placed: true }
     ])
   })
 

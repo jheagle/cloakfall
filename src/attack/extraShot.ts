@@ -12,26 +12,31 @@ import type { DomItem, DomItemRoot } from 'treeloom/dist/domItem/types'
 import type { Player } from '../types'
 
 /**
- * Whether a shot gives its shooter another one in the same turn, by the house rule "A hit gives another shot"
- * (CLOA-57).
+ * Whether the shooter has another shot in the same turn after this one: in Salvo while there are shots left, or for a hit
+ * by the house rule for it (CLOA-57).
  * @param shooter
  * @param hitShip whether the shot hit
  */
-export const earnsExtraShot = (shooter: Player, hitShip: boolean): boolean => {
+export const hasAnotherShot = (shooter: Player, hitShip: boolean): boolean => {
   const rule = getExtraShot(shooter as unknown as DomItem)
-  return hitShip && (rule === 'until-miss' || (rule === 'one' && shooter.extraShots === 0))
+  return shooter.shotsLeft > 1 || (hitShip && (rule === 'until-miss' || (rule === 'one' && shooter.extraShots === 0)))
 }
 
 /**
  * Give the shooter another shot instead of passing the turn: everything a turn's start sets up for the next shot, but
  * it's still the same turn, so it isn't counted again and a limited sensor scan stays on.
  * @param shooter
+ * @param hitShip
  * @param sunkShip
  * @param players the players still in the game
  */
-export const keepTurn = (shooter: Player, sunkShip: number, players: Player[]): void => {
-  countShot(shooter, true, sunkShip)
-  ++shooter.extraShots
+export const keepTurn = (shooter: Player, hitShip: boolean, sunkShip: number, players: Player[]): void => {
+  countShot(shooter, hitShip, sunkShip)
+  if (shooter.shotsLeft) {
+    --shooter.shotsLeft
+  } else {
+    ++shooter.extraShots
+  }
   // A player may have just been knocked out, which changes which boards are targets
   applyTurnView(shooter)
   // With a turn timer, each shot gets the full time
@@ -47,7 +52,7 @@ export const keepTurn = (shooter: Player, sunkShip: number, players: Player[]): 
   }
   queueTimeout(shooter, () => victimsOf(shooter).forEach(showValidTargets), 0)
   if (shooter.showHint) {
-    // The hit changed where a ship may be
+    // The shot changed where a ship may be
     queueTimeout(shooter, () => victimsOf(shooter).forEach(victim => {
       clearHeatHint(victim)
       showHeatHint(victim)

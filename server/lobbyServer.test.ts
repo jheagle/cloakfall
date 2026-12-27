@@ -155,7 +155,7 @@ describe('payloads from clients are never trusted', () => {
     expect(await emit(host, 'startGame', { hints: 'on', robots: 'all' })).toEqual({ error: 'The number of robots must be a whole number' })
     expect(await emit(host, 'startGame', { hints: 'on', robots: 1.5 })).toEqual({ error: 'The number of robots must be a whole number' })
     expect(await emit(host, 'startGame', { hints: 'on', nameWhenDestroyed: 'yes' })).toEqual({ error: 'Naming ships only when destroyed must be on or off' })
-    expect(await emit(host, 'startGame', { hints: 'on', extraShot: 'always' })).toEqual({ error: 'Unknown setting for another shot after a hit' })
+    expect(await emit(host, 'startGame', { hints: 'on', extraShot: 'always' })).toEqual({ error: 'Unknown setting for the shots each turn' })
     expect(await emit(host, 'startGame', { hints: 'on' })).toEqual({ started: true })
   })
 })

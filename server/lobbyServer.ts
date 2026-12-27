@@ -611,7 +611,7 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
         return
       }
       if (!isExtraShotSetting(extraShot)) {
-        ack({ error: 'Unknown setting for another shot after a hit' })
+        ack({ error: 'Unknown setting for the shots each turn' })
         return
       }
       const room = currentRoom ? rooms.get(currentRoom) : undefined

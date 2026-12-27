@@ -1,5 +1,6 @@
 import attackFleet from '../attack/attackFleet'
 import getAttackLock from '../attack/attackLock'
+import salvoShots from '../attack/salvoShots'
 import queueTimeout from '../queue'
 import selectTargetCoordinate from './selectTargetCoordinate'
 import selectTargetPlayer from './selectTargetPlayer'
@@ -10,6 +11,9 @@ import type { Player, Tile } from '../types'
  * the robot's thinking used to set; the robots-only pace setting, CLOA-9, will make this adjustable).
  */
 export const ROBOT_TURN_MS = 1200
+
+/** The same for each shot after its first in Salvo: at full length five shots would take six seconds. */
+export const ROBOT_NEXT_SHOT_MS = 600
 
 /**
  * Main AI logic for computer to attack, selects a target then performs attack function.
@@ -26,7 +30,7 @@ const computerAttack = (player: Player, players: Player[]): Player[] => {
   queueTimeout(player, () => {
     attackLock.isLocked = false
     return attackFleet(target)
-  }, ROBOT_TURN_MS)
+  }, player.shotsLeft && player.shotsLeft < salvoShots(player) ? ROBOT_NEXT_SHOT_MS : ROBOT_TURN_MS)
   return players
 }
 

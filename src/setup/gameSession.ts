@@ -14,7 +14,7 @@ export interface GameSession {
   hints: HintSetting
   /** The house rule "Name ships only when destroyed" (gameOptions.ts's getNameWhenDestroyed). */
   nameWhenDestroyed: boolean
-  /** The house rule "A hit gives another shot" (attack/extraShot.ts). */
+  /** The house rule "Shots each turn" (attack/extraShot.ts). */
   extraShot: ExtraShotSetting
   mode: GameMode
   settings: GameSettings

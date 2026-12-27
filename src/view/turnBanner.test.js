@@ -23,6 +23,13 @@ describe('turnText', () => {
     expect(turnText([player('Robot 1'), player('Robot 2', { turn: 'attacker' })])).toBe('Robot 2 is firing')
   })
 
+  test('Salvo: how many shots are left', () => {
+    const players = left => [{ name: 'Ann', turn: 'attacker', own: true, shotsLeft: left }, { name: 'Bo', turn: '', target: true }, { name: 'Cy', turn: '', target: true }]
+    expect(turnText(players(5))).toBe('Your turn, Ann: 5 shots left')
+    expect(turnText(players(1))).toBe('Your turn, Ann: 1 shot left')
+    expect(turnText([{ name: 'Bo', turn: 'attacker', shotsLeft: 3 }, { name: 'Ann', turn: '', own: true }])).toBe('Bo is firing: 3 shots left')
+  })
+
   test('another shot in the same turn, after a hit', () => {
     const ann = { turn: 'attacker', extraShots: 1 }
     expect(turnText([player('Ann', { own: true, ...ann }), player('Bob', { target: true }), player('Cat', { target: true })])).toBe('Hit! Shoot again, Ann')

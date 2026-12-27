@@ -58,6 +58,8 @@ export interface BarPlayer {
   turn: string
   /** Extra shots they have taken this turn, with the house rule for it (playerStats.ts's data-extra-shots). */
   extraShots?: number
+  /** Shots they have left this turn in Salvo (playerStats.ts's data-shots-left), 0 without it. */
+  shotsLeft?: number
   /** This viewer's own board (role-own): never hidden, and not one to choose. */
   own: boolean
   /** A board this viewer can fire at right now (role-target): only during their own turn. */
@@ -166,6 +168,7 @@ export const readPlayers = (main: Element): BarPlayer[] => {
       status: Number(stats?.dataset.status ?? 0),
       turn: stats?.dataset.turn ?? '',
       extraShots: Number(stats?.dataset.extraShots ?? 0),
+      shotsLeft: Number(stats?.dataset.shotsLeft ?? 0),
       own: element.classList.contains('role-own'),
       target: element.classList.contains('role-target'),
       shots: element.querySelectorAll('[data-shot]').length,
