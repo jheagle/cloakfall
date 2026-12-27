@@ -182,6 +182,16 @@ time, or null for no limit), sent on the document. Online games send it from the
 <dt><a href="#FLASH_MS">FLASH_MS</a></dt>
 <dd><p>How long the struck cell flashes.</p>
 </dd>
+<dt><a href="#__createBinding">__createBinding</a></dt>
+<dd><p>The player bar: a bar fixed to the bottom of the screen during play, with every player&#39;s name, status and turn,
+that also chooses which opponent&#39;s board is shown on a phone (one at a time, full width; wide screens show every
+board and the bar scrolls to the one tapped).</p>
+<p>It runs entirely in the viewer&#39;s own browser, outside the game&#39;s tree, the same way remoteGame.ts&#39;s countdown
+does: in online play every listener inside the tree is forwarded to the server, and every push rebuilds what is
+inside <main>, so a tap there would go to the server and a choice kept there would be overwritten. Instead it
+reads the rendered page (the players&#39; role classes and playerStats.ts&#39;s data-status / data-turn) whenever <main>
+changes, and shows the chosen board with a stylesheet of its own. Local and online games work the same way.</p>
+</dd>
 <dt><a href="#ONE_BOARD_MAX_WIDTH_PX">ONE_BOARD_MAX_WIDTH_PX</a></dt>
 <dd><p>Wider than this, every board is shown (side by side); narrower, one opponent at a time.</p>
 </dd>
@@ -235,6 +245,9 @@ can show it again for everyone once a game ends, without a fresh server round tr
 <dt><a href="#pendingJoinCode">pendingJoinCode</a></dt>
 <dd><p>The room code a successful peek (see peekAndConfirm) found - remembered so the Join confirm panel&#39;s own
 submit can join it without needing its own room-code field.</p>
+</dd>
+<dt><a href="#lastSettings">lastSettings</a></dt>
+<dd><p>What the host last started a game with, and in which room (see fillLastSettings).</p>
 </dd>
 <dt><a href="#NAME_KEY">NAME_KEY</a></dt>
 <dd><p>The localStorage key that remembers the player&#39;s own name on this device.</p>
@@ -740,6 +753,10 @@ room state.</p>
 <dt><a href="#leaveToPresets">leaveToPresets()</a></dt>
 <dd><p>Leave whatever room is open and show the game types again, clearing any status message - or, with a
 message (the room closed on its own), show it on the Host/Join choice panel instead of the tiles.</p>
+</dd>
+<dt><a href="#fillLastSettings">fillLastSettings()</a></dt>
+<dd><p>The waiting room is a new form each time it&#39;s shown: put the host&#39;s settings from this room&#39;s last game back in it, as
+a local game&#39;s lobby does (returnToLobby.ts). Another room starts with the usual ones.</p>
 </dd>
 <dt><a href="#seatLost">seatLost(root, message)</a></dt>
 <dd><p>This page lost its seat for good: it didn&#39;t come back in time, the room closed meanwhile, or another tab or device
@@ -1782,6 +1799,20 @@ time, or null for no limit), sent on the document. Online games send it from the
 How long the struck cell flashes.
 
 **Kind**: global variable  
+<a name="__createBinding"></a>
+
+## \_\_createBinding
+The player bar: a bar fixed to the bottom of the screen during play, with every player's name, status and turn,
+that also chooses which opponent's board is shown on a phone (one at a time, full width; wide screens show every
+board and the bar scrolls to the one tapped).
+
+It runs entirely in the viewer's own browser, outside the game's tree, the same way remoteGame.ts's countdown
+does: in online play every listener inside the tree is forwarded to the server, and every push rebuilds what is
+inside <main>, so a tap there would go to the server and a choice kept there would be overwritten. Instead it
+reads the rendered page (the players' role classes and playerStats.ts's data-status / data-turn) whenever <main>
+changes, and shows the chosen board with a stylesheet of its own. Local and online games work the same way.
+
+**Kind**: global variable  
 <a name="ONE_BOARD_MAX_WIDTH_PX"></a>
 
 ## ONE\_BOARD\_MAX\_WIDTH\_PX
@@ -1876,6 +1907,12 @@ can show it again for everyone once a game ends, without a fresh server round tr
 ## pendingJoinCode
 The room code a successful peek (see peekAndConfirm) found - remembered so the Join confirm panel's own
 submit can join it without needing its own room-code field.
+
+**Kind**: global variable  
+<a name="lastSettings"></a>
+
+## lastSettings
+What the host last started a game with, and in which room (see fillLastSettings).
 
 **Kind**: global variable  
 <a name="NAME_KEY"></a>
@@ -3148,6 +3185,13 @@ room state.
 ## leaveToPresets()
 Leave whatever room is open and show the game types again, clearing any status message - or, with a
 message (the room closed on its own), show it on the Host/Join choice panel instead of the tiles.
+
+**Kind**: global function  
+<a name="fillLastSettings"></a>
+
+## fillLastSettings()
+The waiting room is a new form each time it's shown: put the host's settings from this room's last game back in it, as
+a local game's lobby does (returnToLobby.ts). Another room starts with the usual ones.
 
 **Kind**: global function  
 <a name="seatLost"></a>
