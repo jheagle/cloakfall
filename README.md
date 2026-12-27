@@ -396,7 +396,7 @@ back to the menu.</p>
 <dd><p>A game reached its final score.</p>
 </dd>
 <dt><a href="#trackAbandon">trackAbandon(root, how)</a></dt>
-<dd><p>A game in progress was left: restarted, quit to the menu, left (online), or the tab closed. Nothing is counted
+<dd><p>A game in progress was left: restarted, ended to change its settings, quit to the menu, left (online), or the tab closed. Nothing is counted
 when no game is in progress (the final score, the menu).</p>
 </dd>
 <dt><a href="#trackErrors">trackErrors()</a></dt>
@@ -597,9 +597,12 @@ name during their own handoff screen (see placement.ts&#39;s nameInput), since t
 <dd><p>Show the lobby for a game type, inside an already-rendered main menu: sets its title and field limits from the
 preset, fills in the given values (or the preset&#39;s own defaults), and reveals it in place of the game types.</p>
 </dd>
+<dt><a href="#showLastLobby">showLastLobby(page)</a></dt>
+<dd><p>Back to the lobby, with the settings of this page&#39;s last game already filled in, so they can be changed before playing
+again - unlike the main menu button, which goes all the way back to choosing the game type.</p>
+</dd>
 <dt><a href="#returnToLobby">returnToLobby(e, button)</a></dt>
-<dd><p>Back to the lobby, with the settings from the game that just ended already filled in, so they can be changed
-before playing again - unlike the main menu button, which goes all the way back to choosing the game type.</p>
+<dd><p>The final score&#39;s Change Settings button.</p>
 </dd>
 <dt><a href="#restart">restart(e, button)</a></dt>
 <dd></dd>
@@ -1034,7 +1037,7 @@ percentage, not what the server sends, and the robots and the sensor scan don&#3
 </dd>
 <dt><a href="#gameActionsFor">gameActionsFor(root)</a></dt>
 <dd><p>The game menu&#39;s &quot;Game&quot; section for what is on screen now. Local games (single player, local multiplayer, robots
-only): Restart with the same settings, and Quit to the main menu. Online, the host: Restart (a new game for everyone,
+only): Restart with the same settings, Change settings (its lobby, filled in), and Quit to the main menu. Online, the host: Restart (a new game for everyone,
 same settings) and Return to lobby (everyone back to the waiting room), both through the server&#39;s hostGameAction;
 everyone: Leave game, which for the host ends it for everyone (the server closes a room its host leaves).</p>
 </dd>
@@ -2225,7 +2228,7 @@ A game reached its final score.
 <a name="trackAbandon"></a>
 
 ## trackAbandon(root, how)
-A game in progress was left: restarted, quit to the menu, left (online), or the tab closed. Nothing is counted
+A game in progress was left: restarted, ended to change its settings, quit to the menu, left (online), or the tab closed. Nothing is counted
 when no game is in progress (the final score, the menu).
 
 **Kind**: global function  
@@ -2877,11 +2880,22 @@ preset, fills in the given values (or the preset's own defaults), and reveals it
 | preset | 
 | values | 
 
+<a name="showLastLobby"></a>
+
+## showLastLobby(page)
+Back to the lobby, with the settings of this page's last game already filled in, so they can be changed before playing
+again - unlike the main menu button, which goes all the way back to choosing the game type.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| page | 
+
 <a name="returnToLobby"></a>
 
 ## returnToLobby(e, button)
-Back to the lobby, with the settings from the game that just ended already filled in, so they can be changed
-before playing again - unlike the main menu button, which goes all the way back to choosing the game type.
+The final score's Change Settings button.
 
 **Kind**: global function  
 
@@ -4022,7 +4036,7 @@ Whether this page is showing an online game (rendered from the server's pushes: 
 
 ## gameActionsFor(root)
 The game menu's "Game" section for what is on screen now. Local games (single player, local multiplayer, robots
-only): Restart with the same settings, and Quit to the main menu. Online, the host: Restart (a new game for everyone,
+only): Restart with the same settings, Change settings (its lobby, filled in), and Quit to the main menu. Online, the host: Restart (a new game for everyone,
 same settings) and Return to lobby (everyone back to the waiting room), both through the server's hostGameAction;
 everyone: Leave game, which for the host ends it for everyone (the server closes a room its host leaves).
 
