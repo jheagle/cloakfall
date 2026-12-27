@@ -1,6 +1,7 @@
 import { io, Socket } from 'socket.io-client'
 import type { ForwardedEvent } from 'treeloom/dist/events/types'
 import type { HintSetting, HouseRules } from '../setup/gameOptions'
+import type { RoomSettings } from '../setup/gameChoices'
 import type { RoomState, SeatPass } from '../../server/lobbyServer'
 
 /** The lobby server's port (server/lobbyServer.ts). */
@@ -233,6 +234,12 @@ export const onRoomUpdate = (callback: (state: RoomState) => void): void => {
  * the same reason as onRoomUpdate above. */
 export const onRoomClosed = (callback: () => void): void => {
   connectLobbySocket().off('roomClosed').on('roomClosed', callback)
+}
+
+/** The host's settings in the waiting room, for the guests to see. Nothing waits for the answer: starting the game sends
+ * them again. */
+export const sendRoomSettings = (settings: RoomSettings): void => {
+  connectLobbySocket().emit('roomSettings', settings)
 }
 
 /** The host starts the game: every connected player becomes a human player, in the room's own join order, and

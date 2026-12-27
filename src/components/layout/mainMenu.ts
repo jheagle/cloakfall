@@ -1,29 +1,24 @@
 import treeloom from 'treeloom'
 import { releaseNotesUrl, version } from '../../version'
 import { aboutSection } from './credits'
+import { EXTRA_SHOT_LABELS, HINT_LABELS } from '../../setup/gameChoices'
 import nameField from './nameField'
 import type { DomItem } from 'treeloom/dist/domItem/types'
 
 const listener = (listenerFunc: string) => [{ listenerFunc, listenerArgs: {}, listenerOptions: false }]
 
-/** The sensor-scan choices, the same for a local game and an online one (HintSetting, setup/gameOptions.ts). */
-const hintOptions = () => [
-  { nodeName: 'option', attributes: { value: 'off', innerHTML: 'Off' } },
-  { nodeName: 'option', attributes: { value: 'optional', selected: true, innerHTML: 'Optional (each player chooses)' } },
-  { nodeName: 'option', attributes: { value: 'limit-5', innerHTML: '5 scans each' } },
-  { nodeName: 'option', attributes: { value: 'limit-3', innerHTML: '3 scans each' } },
-  { nodeName: 'option', attributes: { value: 'limit-1', innerHTML: '1 scan each' } },
-  { nodeName: 'option', attributes: { value: 'on', innerHTML: 'On for everyone' } }
-]
+/** A select's options from their labels, with one chosen at first. */
+const options = (labels: Record<string, string>, chosen: string) => Object.entries(labels).map(([value, label]) =>
+  ({ nodeName: 'option', attributes: { value, ...(value === chosen ? { selected: true } : {}), innerHTML: label } }))
 
-/** The choices for the house rule "Shots each turn" (ExtraShotSetting, setup/gameOptions.ts). */
-const extraShotOptions = () => [
-  { nodeName: 'option', attributes: { value: 'off', selected: true, innerHTML: 'One' } },
-  { nodeName: 'option', attributes: { value: 'one', innerHTML: 'One more after a hit' } },
-  { nodeName: 'option', attributes: { value: 'until-miss', innerHTML: 'Until you miss' } },
-  { nodeName: 'option', attributes: { value: 'salvo', innerHTML: 'Salvo: one for each ship you have left' } },
-  { nodeName: 'option', attributes: { value: 'salvo-even', innerHTML: 'Salvo, but only 3 on the first turn' } }
-]
+/** The sensor-scan choices, the same for a local game and an online one. */
+const hintOptions = () => options(HINT_LABELS, 'optional')
+
+/** The choices for the house rule "Shots each turn". */
+const extraShotOptions = () => options(EXTRA_SHOT_LABELS, 'off')
+
+/** A waiting-room setting tells the guests when the host changes it. */
+const tellsGuests = { change: listener('remoteListener') }
 
 /**
  * The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
@@ -160,6 +155,7 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                     {
                       nodeName: 'select',
                       attributes: { id: 'waiting-room-hints', name: 'waiting-room-hints' },
+                      eventListeners: tellsGuests,
                       children: hintOptions()
                     }
                   ]
@@ -169,7 +165,7 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                   attributes: { className: 'form-group' },
                   children: [
                     { nodeName: 'label', attributes: { for: 'waiting-room-name-when-destroyed', innerText: 'Name ships only when destroyed' } },
-                    { nodeName: 'input', attributes: { id: 'waiting-room-name-when-destroyed', name: 'waiting-room-name-when-destroyed', type: 'checkbox' } }
+                    { nodeName: 'input', attributes: { id: 'waiting-room-name-when-destroyed', name: 'waiting-room-name-when-destroyed', type: 'checkbox' }, eventListeners: tellsGuests }
                   ]
                 },
                 {
@@ -177,7 +173,7 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                   attributes: { className: 'form-group' },
                   children: [
                     { nodeName: 'label', attributes: { for: 'waiting-room-extra-shot', innerText: 'Shots each turn' } },
-                    { nodeName: 'select', attributes: { id: 'waiting-room-extra-shot', name: 'waiting-room-extra-shot' }, children: extraShotOptions() }
+                    { nodeName: 'select', attributes: { id: 'waiting-room-extra-shot', name: 'waiting-room-extra-shot' }, eventListeners: tellsGuests, children: extraShotOptions() }
                   ]
                 },
                 {
@@ -185,12 +181,14 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                   attributes: { className: 'form-group' },
                   children: [
                     { nodeName: 'label', attributes: { for: 'waiting-room-robots', innerText: 'Robots (fill empty seats)' } },
-                    { nodeName: 'input', attributes: { id: 'waiting-room-robots', name: 'waiting-room-robots', type: 'number', value: 0, min: 0, max: 0 } }
+                    { nodeName: 'input', attributes: { id: 'waiting-room-robots', name: 'waiting-room-robots', type: 'number', value: 0, min: 0, max: 0 }, eventListeners: tellsGuests }
                   ]
                 },
                 { nodeName: 'button', attributes: { className: 'waiting-room-start', type: 'button', innerHTML: 'Start Game' }, eventListeners: { click: listener('remoteListener') } }
               ]
             },
+            // What the host has chosen, for the guests
+            { nodeName: 'ul', attributes: { className: 'waiting-room-settings', 'aria-label': 'Game settings', style: { display: 'none' } } },
             { nodeName: 'div', attributes: { className: 'waiting-room-status' } },
             { nodeName: 'button', attributes: { className: 'waiting-room-leave', type: 'button', innerHTML: 'Leave' }, eventListeners: { click: listener('remoteListener') } }
           ]
