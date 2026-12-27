@@ -1178,6 +1178,9 @@ describe('limits (hardening H3/H4/H5)', () => {
   })
 })
 
+// How long a test's room or game lasted: 0 minutes, or 0.1 on a busy computer (from 3 seconds it rounds up)
+const aMoment = { asymmetricMatch: (minutes: unknown): boolean => typeof minutes === 'number' && minutes >= 0 && minutes < 1 }
+
 describe('the usage log (usage.ts): anonymous lines per event, and totals on /status', () => {
   const wait = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
   let lines: Array<Record<string, unknown>>
@@ -1211,11 +1214,11 @@ describe('the usage log (usage.ts): anonymous lines per event, and totals on /st
       { usage: 'room-joined', players: 2 },
       { usage: 'room-joined', players: 3 },
       { usage: 'game-started', humans: 3, robots: 1, hints: 'on', nameWhenDestroyed: true, extraShot: 'one', restart: false },
-      { usage: 'game-stopped', reason: 'restart', humans: 3, robots: 1, minutes: 0 },
+      { usage: 'game-stopped', reason: 'restart', humans: 3, robots: 1, minutes: aMoment },
       { usage: 'game-started', humans: 3, robots: 1, hints: 'on', nameWhenDestroyed: true, extraShot: 'one', restart: true },
       { usage: 'player-left', during: 'game', players: 2 },
-      { usage: 'game-stopped', reason: 'lobby', humans: 3, robots: 1, minutes: 0 },
-      { usage: 'room-closed', reason: 'host-left', players: 2, games: 2, minutes: 0 }
+      { usage: 'game-stopped', reason: 'lobby', humans: 3, robots: 1, minutes: aMoment },
+      { usage: 'room-closed', reason: 'host-left', players: 2, games: 2, minutes: aMoment }
     ])
     expect(lines.every(line => !Number.isNaN(Date.parse(line.time as string)))).toBe(true)
     expect(JSON.stringify(lines)).not.toMatch(new RegExp(`Alice|Bob|Cyd|Secret|${roomCode}`))
@@ -1253,7 +1256,7 @@ describe('the usage log (usage.ts): anonymous lines per event, and totals on /st
 
     expect(usages().filter(line => String(line.usage).startsWith('game-'))).toEqual([
       { usage: 'game-started', humans: 2, robots: 0, hints: 'off', nameWhenDestroyed: false, extraShot: 'off', restart: false },
-      { usage: 'game-finished', humans: 2, robots: 0, minutes: 0, turns: 14 }
+      { usage: 'game-finished', humans: 2, robots: 0, minutes: aMoment, turns: 14 }
     ])
   })
 
