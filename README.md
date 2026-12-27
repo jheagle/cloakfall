@@ -781,6 +781,10 @@ Leave game (setup/gameActions.ts), mid-game included: the server takes a player 
 <dt><a href="#rememberPlayerName">rememberPlayerName()</a></dt>
 <dd><p>Remember the name the player used (after a room took it).</p>
 </dd>
+<dt><a href="#uniqueName">uniqueName(name, taken, max)</a></dt>
+<dd><p>A name told apart from the others in the game or room (CLOA-3): &quot;Nova&quot;, then &quot;Nova 2&quot;, &quot;Nova 3&quot;... (any case counts
+as the same), shortened to keep within <code>max</code> characters.</p>
+</dd>
 <dt><a href="#presetListener">presetListener(e, target)</a></dt>
 <dd><p>The choices on the entry screen. A game type shows its lobby (see showLobby); Multiplayer asks first where to play.
 Back goes one screen back. The buttons are told apart by their class names, so one listener handles all of them.</p>
@@ -840,8 +844,18 @@ be picked up to move or turn it. Shared with online placement (remotePlacement.t
 be a valid placement. Clicking the start again, or any other cell which is not valid, cancels the start. With no start
 (null) every mark is removed.</p>
 </dd>
-<dt><a href="#endCount">endCount(session, start, size)</a></dt>
-<dd><p>The number of cells a ship of this size could end on from the start, so the message can say when there are none.</p>
+<dt><a href="#startedMessage">startedMessage(board, start, ship)</a></dt>
+<dd><p>What to tell a player who tapped a ship&#39;s first cell: where it can end, or that it doesn&#39;t fit from there. The same for
+a local game and an online one (remotePlacement.ts), as are the two below.</p>
+</dd>
+<dt><a href="#cancelledMessage">cancelledMessage()</a></dt>
+<dd><p>After the start was tapped again, which cancels it.</p>
+</dd>
+<dt><a href="#invalidMessage">invalidMessage()</a></dt>
+<dd><p>After an end the ship can&#39;t have.</p>
+</dd>
+<dt><a href="#pickedUpMessage">pickedUpMessage()</a></dt>
+<dd><p>After a placed ship was tapped, to move or turn it.</p>
 </dd>
 <dt><a href="#placeCell">placeCell(tile, board)</a></dt>
 <dd><p>A click on a board: during placement, the first click sets where a ship starts and the second where it ends (an
@@ -3241,6 +3255,20 @@ The player's remembered name, or a random one.
 Remember the name the player used (after a room took it).
 
 **Kind**: global function  
+<a name="uniqueName"></a>
+
+## uniqueName(name, taken, max)
+A name told apart from the others in the game or room (CLOA-3): "Nova", then "Nova 2", "Nova 3"... (any case counts
+as the same), shortened to keep within `max` characters.
+
+**Kind**: global function  
+
+| Param | Default |
+| --- | --- |
+| name |  | 
+| taken |  | 
+| max | <code>24</code> | 
+
 <a name="presetListener"></a>
 
 ## presetListener(e, target)
@@ -3424,19 +3452,38 @@ be a valid placement. Clicking the start again, or any other cell which is not v
 | point | 
 | size | 
 
-<a name="endCount"></a>
+<a name="startedMessage"></a>
 
-## endCount(session, start, size)
-The number of cells a ship of this size could end on from the start, so the message can say when there are none.
+## startedMessage(board, start, ship)
+What to tell a player who tapped a ship's first cell: where it can end, or that it doesn't fit from there. The same for
+a local game and an online one (remotePlacement.ts), as are the two below.
 
 **Kind**: global function  
 
 | Param |
 | --- |
-| session | 
+| board | 
 | start | 
-| size | 
+| ship | 
 
+<a name="cancelledMessage"></a>
+
+## cancelledMessage()
+After the start was tapped again, which cancels it.
+
+**Kind**: global function  
+<a name="invalidMessage"></a>
+
+## invalidMessage()
+After an end the ship can't have.
+
+**Kind**: global function  
+<a name="pickedUpMessage"></a>
+
+## pickedUpMessage()
+After a placed ship was tapped, to move or turn it.
+
+**Kind**: global function  
 <a name="placeCell"></a>
 
 ## placeCell(tile, board)
