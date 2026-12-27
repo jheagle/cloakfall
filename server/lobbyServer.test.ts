@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { io as ioClient, Socket as ClientSocket } from 'socket.io-client'
-import { createLobbyServer, isRoomGameOver, uniqueName } from './lobbyServer'
+import { createLobbyServer, isRoomGameOver } from './lobbyServer'
 import treeloomMatrix from 'treeloom-matrix'
 import * as gameplay from './gameplay'
 import { cancelRemotePlacement } from '../src/setup/remotePlacement'
@@ -1266,15 +1266,5 @@ describe('the usage log (usage.ts): anonymous lines per event, and totals on /st
     await emit<RoomState>(host, 'createRoom', { name: 'Ann', roomName: 'Game' })
     expect((await (await fetch(`${baseUrl}/status`)).json()).totals.roomsCreated).toBe(1)
     expect(lines).toEqual([])
-  })
-})
-
-describe('uniqueName (CLOA-3)', () => {
-  test('a name already in the room gets the next number, in any case, within the name limit', () => {
-    expect(uniqueName('Nova', ['Alice'])).toBe('Nova')
-    expect(uniqueName('Nova', ['nova'])).toBe('Nova 2')
-    expect(uniqueName('Nova', ['Nova', 'Nova 2'])).toBe('Nova 3')
-    const long = 'x'.repeat(24)
-    expect(uniqueName(long, [long])).toBe(`${'x'.repeat(22)} 2`)
   })
 })

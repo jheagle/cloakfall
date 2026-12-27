@@ -57,6 +57,24 @@ describe('the placement phase', () => {
     expect(message()).toContain('Dreadnought')
   })
 
+  test('two players of the same name are told apart, and a name with markup in it shows as text', async () => {
+    await setUp()
+    const name = () => document.querySelector('.placement-name')
+    for (const typed of ['<b>Sam', '<B>sam']) {
+      name().value = typed
+      button('placement-continue').click()
+      button('placement-randomise').click()
+      button('placement-done').click()
+    }
+    button('begin-order').click()
+    const [first] = document.querySelectorAll('.order-pick')
+    first.click()
+    expect(message()).toBe('<b>Sam so far. Tap the next player in turn.')
+    document.querySelectorAll('.order-pick')[1].click()
+    expect(message()).toBe('<b>Sam, then <B>sam 2 will take turns, in that order. Press Continue to start.')
+    expect(document.querySelector('.placement-message b')).toBeNull()
+  })
+
   test('clicks on the other player\'s board are ignored while this player places', async () => {
     const [first, second] = await setUp()
     button('placement-continue').click()
@@ -272,7 +290,7 @@ describe('the placement phase', () => {
     const marked = treeloomMatrix.getAllPoints(first.board).filter(p => p.z === 0)
       .filter(p => tile(first, p.x, p.y).element.className.includes('valid-end')).map(p => `${p.x},${p.y}`)
     expect(marked.sort()).toEqual(['0,4', '4,0'])
-    expect(message()).toContain('Click the start again to cancel')
+    expect(message()).toContain('Tap the start again to cancel')
   })
 
   test('clicking the start again cancels, and the marks go', async () => {
