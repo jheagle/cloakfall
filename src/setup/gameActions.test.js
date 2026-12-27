@@ -3,6 +3,7 @@
  */
 import treeloom from 'treeloom'
 import { useGameLifecycle, startGame, settle, getPlayers, playToTheEnd } from '../../tests/helpers/game'
+import { setGameMode, setGameSettings } from './gameOptions'
 import { gameActionsFor, runGameAction } from './gameActions'
 import queueTimeout from '../queue'
 import { stopGame } from './gameSession'
@@ -14,11 +15,11 @@ useGameLifecycle()
 const hitCount = player => player.board.children[0].children.flatMap(row => row.children).filter(cell => cell.isHit).length
 
 describe('the game menu\'s actions', () => {
-  test('a local game offers the turn timer (a switch), then Restart and Quit to main menu, each with a question first', async () => {
+  test('a local game offers the turn timer (a switch), then Restart, Change settings and Quit to main menu, each with a question first', async () => {
     const { doc } = startGame({ humans: 1, robots: 1 })
     await settle()
     const actions = gameActionsFor(doc)
-    expect(actions.map(action => action.id)).toEqual(['turn-timer', 'restart', 'quit'])
+    expect(actions.map(action => action.id)).toEqual(['turn-timer', 'restart', 'settings', 'quit'])
     expect(actions[0].setting).toEqual({ checked: false })
     actions.slice(1).forEach(action => expect(action.confirm).toMatch(/\?/))
     runGameAction(doc, 'turn-timer', true)
@@ -28,7 +29,21 @@ describe('the game menu\'s actions', () => {
   test('robots only: no turn timer (no human takes turns)', async () => {
     const { doc } = startGame({ humans: 0, robots: 2 })
     await settle()
-    expect(gameActionsFor(doc).map(action => action.id)).toEqual(['restart', 'quit'])
+    expect(gameActionsFor(doc).map(action => action.id)).toEqual(['restart', 'settings', 'quit'])
+  })
+
+  test('Change settings mid-game: its lobby with the settings it had, and the game stops there', async () => {
+    const { doc } = startGame({ humans: 0, robots: 3 })
+    await settle()
+    setGameMode(doc, 'robots')
+    setGameSettings(doc, { humans: 0, robots: 3, firstGoesFirst: false })
+    runGameAction(doc, 'settings')
+    expect(document.querySelector('.main-menu-form').style.display).not.toBe('none')
+    expect(document.querySelector('#robot-players').value).toBe('3')
+    expect(document.querySelector('#first-go-first').checked).toBe(false)
+    await jest.advanceTimersByTimeAsync(60000)
+    expect(document.querySelector('.main-menu-form')).not.toBeNull()
+    expect(document.querySelector('.final-scores')).toBeNull()
   })
 
   test('Quit mid-game: the main menu, and the game stops there: no more shots, no final score over the menu', async () => {

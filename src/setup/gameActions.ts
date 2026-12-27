@@ -7,6 +7,7 @@ import { leaveOnlineGame } from './remoteLeaveListener'
 import { getLastRoomState } from './remoteListener'
 import { getSeatId, hostGameAction } from '../network/lobbySocket'
 import startMenu from './startMenu'
+import { showLastLobby } from './returnToLobby'
 import { trackAbandon } from '../track'
 import type { GameAction } from '../view/controlPanel'
 import type { DomItemRoot } from 'treeloom/dist/domItem/types'
@@ -16,7 +17,7 @@ const isOnline = (root: DomItemRoot): boolean => Boolean((root as DomItemRoot & 
 
 /**
  * The game menu's "Game" section for what is on screen now. Local games (single player, local multiplayer, robots
- * only): Restart with the same settings, and Quit to the main menu. Online, the host: Restart (a new game for everyone,
+ * only): Restart with the same settings, Change settings (its lobby, filled in), and Quit to the main menu. Online, the host: Restart (a new game for everyone,
  * same settings) and Return to lobby (everyone back to the waiting room), both through the server's hostGameAction;
  * everyone: Leave game, which for the host ends it for everyone (the server closes a room its host leaves).
  * @param root
@@ -45,6 +46,7 @@ export const gameActionsFor = (root: DomItemRoot): GameAction[] => {
   return [
     ...timer,
     { id: 'restart', label: 'Restart', confirm: 'Start a new game with the same settings? This one ends.', confirmLabel: 'Restart' },
+    { id: 'settings', label: 'Change settings', confirm: 'End this game and go back to its settings?', confirmLabel: 'Change settings' },
     { id: 'quit', label: 'Quit to main menu', confirm: 'Quit this game and go back to the main menu?', confirmLabel: 'Quit' }
   ]
 }
@@ -70,6 +72,10 @@ export const runGameAction = (root: DomItemRoot, action: string, checked: boolea
   } else if (action === 'restart') {
     const { humans, robots, firstGoesFirst } = getGameSettings(root)
     startNewGame(root, humans, robots, firstGoesFirst, getHintSetting(root))
+  } else if (action === 'settings') {
+    trackAbandon(root, 'settings')
+    stopGame(root)
+    showLastLobby(root)
   } else if (action === 'quit') {
     trackAbandon(root, 'quit')
     stopGame(root)

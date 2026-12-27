@@ -171,12 +171,12 @@ export const trackGameEnd = (root: DomItemRoot, turns?: number, outcome?: 'won' 
 }
 
 /**
- * A game in progress was left: restarted, quit to the menu, left (online), or the tab closed. Nothing is counted
+ * A game in progress was left: restarted, ended to change its settings, quit to the menu, left (online), or the tab closed. Nothing is counted
  * when no game is in progress (the final score, the menu).
  * @param root
  * @param how
  */
-export const trackAbandon = (root: DomItemRoot, how: 'restart' | 'quit' | 'leave' | 'close'): void => {
+export const trackAbandon = (root: DomItemRoot, how: 'restart' | 'settings' | 'quit' | 'leave' | 'close'): void => {
   const mode = inProgress.get(root)
   if (!mode) {
     return
