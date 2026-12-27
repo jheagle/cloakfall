@@ -336,6 +336,16 @@ won 54% with it, and 63% without (CLOA-54).</p>
 <dt><a href="#inProgress">inProgress</a></dt>
 <dd><p>Games started and not yet finished or left, per page root: what a quit, restart or closed tab abandons.</p>
 </dd>
+<dt><a href="#controlPanel_1">controlPanel_1</a></dt>
+<dd><p>The &quot;Main menu&quot; button above the board while ships are placed and the turn order is chosen (CLOA-62): the player bar
+and its ☰ menu only come with the first turn, so until then the only way out was to reload the page.</p>
+<p>Like the bar it lives outside the game&#39;s tree, so online its taps aren&#39;t forwarded to the server. It offers what the ☰
+menu does for leaving (&quot;Quit to main menu&quot;, online &quot;Leave game&quot;), with the same question first, through the same
+events (setup/gameActions.ts).</p>
+</dd>
+<dt><a href="#PANELS">PANELS</a></dt>
+<dd><p>The panels of the steps before the first turn: placing ships and choosing the order, local and online.</p>
+</dd>
 <dt><a href="#pending">pending</a></dt>
 <dd><p>The pending random shot, per game root: whose turn it is waiting on, and its timer.</p>
 </dd>
@@ -525,6 +535,16 @@ moves the role-own board into it, and dims the page around it): body.own-board-o
 outside it, when the game ends, and when the board it shows stops being the viewer&#39;s (local multiplayer: every
 turn, so nobody sees another player&#39;s ships by accident). A tap outside only closes it: it never reaches the board
 underneath, so closing the drawer can&#39;t fire a shot.</p>
+</dd>
+<dt><a href="#isSettingUp">isSettingUp()</a></dt>
+<dd><p>Whether a step before the first turn is on screen: one of its panels is there and not hidden.</p>
+</dd>
+<dt><a href="#leaveAction">leaveAction()</a></dt>
+<dd><p>The action which leaves the game, if the game offers one now.</p>
+</dd>
+<dt><a href="#installLeaveGame">installLeaveGame(main)</a></dt>
+<dd><p>Add the button to the page, above the game, shown only while the game is being set up. Returns a function that
+removes it again.</p>
 </dd>
 <dt><a href="#wasSeen">wasSeen()</a></dt>
 <dd><p>Read &quot;seen&quot;, treating a store that throws (private mode, blocked storage) as never seen.</p>
@@ -817,7 +837,7 @@ as the same), shortened to keep within <code>max</code> characters.</p>
 </dd>
 <dt><a href="#presetListener">presetListener(e, target)</a></dt>
 <dd><p>The choices on the entry screen. A game type shows its lobby (see showLobby); Multiplayer asks first where to play.
-Back goes one screen back. The buttons are told apart by their class names, so one listener handles all of them.</p>
+Back goes one screen back, Main menu all the way. The buttons are told apart by their class names, so one listener handles all of them.</p>
 </dd>
 <dt><a href="#playerColour">playerColour(index)</a></dt>
 <dd><p>The colour for the player at this position in the game.</p>
@@ -1586,6 +1606,10 @@ replaces it, with a dice button for another random name and a × to clear it.</p
 <dt><a href="#extraShotOptions">extraShotOptions()</a></dt>
 <dd><p>The choices for the house rule &quot;Shots each turn&quot;.</p>
 </dd>
+<dt><a href="#toMainMenu">toMainMenu()</a></dt>
+<dd><p>The way back to the first screen from any depth, at the end of each lobby screen (Back goes one screen back). The
+waiting room&#39;s Leave is its own.</p>
+</dd>
 <dt><a href="#mainMenu">mainMenu()</a></dt>
 <dd><p>The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
 game: how many humans and robots, the hint setting, and who goes first. Multiplayer asks where to play before that.</p>
@@ -2135,6 +2159,23 @@ Roots whose games are never counted: the intro's demo game behind the menu.
 Games started and not yet finished or left, per page root: what a quit, restart or closed tab abandons.
 
 **Kind**: global constant  
+<a name="controlPanel_1"></a>
+
+## controlPanel\_1
+The "Main menu" button above the board while ships are placed and the turn order is chosen (CLOA-62): the player bar
+and its ☰ menu only come with the first turn, so until then the only way out was to reload the page.
+
+Like the bar it lives outside the game's tree, so online its taps aren't forwarded to the server. It offers what the ☰
+menu does for leaving ("Quit to main menu", online "Leave game"), with the same question first, through the same
+events (setup/gameActions.ts).
+
+**Kind**: global constant  
+<a name="PANELS"></a>
+
+## PANELS
+The panels of the steps before the first turn: placing ships and choosing the order, local and online.
+
+**Kind**: global constant  
 <a name="pending"></a>
 
 ## pending
@@ -2658,6 +2699,30 @@ The viewer picked a board: show it from now on (until the action moves on), and 
 The viewer's own entry: open/close the drawer on a phone; on a wide screen the board is always there, so go to it.
 
 **Kind**: inner method of [<code>installPlayerBar</code>](#installPlayerBar)  
+<a name="isSettingUp"></a>
+
+## isSettingUp()
+Whether a step before the first turn is on screen: one of its panels is there and not hidden.
+
+**Kind**: global function  
+<a name="leaveAction"></a>
+
+## leaveAction()
+The action which leaves the game, if the game offers one now.
+
+**Kind**: global function  
+<a name="installLeaveGame"></a>
+
+## installLeaveGame(main)
+Add the button to the page, above the game, shown only while the game is being set up. Returns a function that
+removes it again.
+
+**Kind**: global function  
+
+| Param | Description |
+| --- | --- |
+| main | the game's <main> (setup/gameRoot.ts) |
+
 <a name="wasSeen"></a>
 
 ## wasSeen()
@@ -3396,7 +3461,7 @@ as the same), shortened to keep within `max` characters.
 
 ## presetListener(e, target)
 The choices on the entry screen. A game type shows its lobby (see showLobby); Multiplayer asks first where to play.
-Back goes one screen back. The buttons are told apart by their class names, so one listener handles all of them.
+Back goes one screen back, Main menu all the way. The buttons are told apart by their class names, so one listener handles all of them.
 
 **Kind**: global function  
 
@@ -5384,6 +5449,13 @@ The sensor-scan choices, the same for a local game and an online one.
 
 ## extraShotOptions()
 The choices for the house rule "Shots each turn".
+
+**Kind**: global function  
+<a name="toMainMenu"></a>
+
+## toMainMenu()
+The way back to the first screen from any depth, at the end of each lobby screen (Back goes one screen back). The
+waiting room's Leave is its own.
 
 **Kind**: global function  
 <a name="mainMenu"></a>

@@ -333,7 +333,8 @@ const remoteListener = async (e: Event, target: DomItem): Promise<void> => {
     enterWaitingRoom(menu, result)
     return
   }
-  if (className.includes('waiting-room-leave')) {
+  // Main menu on the screens before a room, too: a shared link's room code goes from the address bar with it
+  if (className.includes('waiting-room-leave') || className.includes('to-main-menu')) {
     leaveToPresets(menu)
     return
   }

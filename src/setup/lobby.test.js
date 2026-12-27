@@ -61,6 +61,25 @@ describe('the lobby', () => {
     expect(shown(doc)).toEqual(['presets'])
   })
 
+  test('Main menu goes all the way back from the lobby, and doesn\'t start the game', () => {
+    const doc = openMenu()
+    press(doc, 'choose-multiplayer')
+    press(doc, 'preset-multi')
+    lobby(doc).element.querySelector('.to-main-menu').click()
+    expect(shown(doc)).toEqual(['presets'])
+    expect(document.querySelector('.boards')).toBeNull()
+  })
+
+  test.each(['remote-choice', 'remote-host-form', 'remote-code-entry', 'remote-join-confirm'])('Main menu goes all the way back from %s, without the link\'s room code', panel => {
+    const doc = openMenu()
+    window.history.replaceState(null, '', '/?room=ABCD')
+    press(doc, 'choose-multiplayer')
+    press(doc, 'preset-remote')
+    menuItem(doc, panel).element.querySelector('.to-main-menu').click()
+    expect(shown(doc)).toEqual(['presets'])
+    expect(window.location.search).toBe('')
+  })
+
   test.each(['preset-solo', 'preset-robots'])('Back from %s goes to the first choices, also after a look at multiplayer', preset => {
     const doc = openMenu()
     press(doc, 'choose-multiplayer')

@@ -17,6 +17,11 @@ const hintOptions = () => options(HINT_LABELS, 'optional')
 /** The choices for the house rule "Shots each turn". */
 const extraShotOptions = () => options(EXTRA_SHOT_LABELS, 'off')
 
+/** The way back to the first screen from any depth, at the end of each lobby screen (Back goes one screen back). The
+ * waiting room's Leave is its own. */
+const toMainMenu = (listenerFunc: string) =>
+  ({ nodeName: 'button', attributes: { className: 'to-main-menu', type: 'button', innerHTML: 'Main menu' }, eventListeners: { click: listener(listenerFunc) } })
+
 /** A waiting-room setting tells the guests when the host changes it. */
 const tellsGuests = { change: listener('remoteListener') }
 
@@ -85,7 +90,8 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                 { nodeName: 'h2', attributes: { className: 'lobby-title', innerHTML: 'Online Multiplayer' } },
                 { nodeName: 'button', attributes: { className: 'remote-choice-host', type: 'button', innerHTML: 'Host a Game' }, eventListeners: { click: listener('remoteListener') } },
                 { nodeName: 'button', attributes: { className: 'remote-choice-join', type: 'button', innerHTML: 'Join a Game' }, eventListeners: { click: listener('remoteListener') } },
-                { nodeName: 'div', attributes: { className: 'remote-choice-status' } }
+                { nodeName: 'div', attributes: { className: 'remote-choice-status' } },
+                toMainMenu('remoteListener')
               ]
             },
             {
@@ -97,7 +103,8 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                 nameField({ id: 'remote-room-name', label: 'Lobby Name', kind: 'lobby', max: 40, listenerFunc: 'remoteListener' }),
                 nameField({ id: 'remote-host-name', label: 'Your Name', kind: 'player', max: 24, listenerFunc: 'remoteListener' }),
                 { nodeName: 'button', attributes: { className: 'remote-host-submit', type: 'button', innerHTML: 'Create' }, eventListeners: { click: listener('remoteListener') } },
-                { nodeName: 'div', attributes: { className: 'remote-host-status' } }
+                { nodeName: 'div', attributes: { className: 'remote-host-status' } },
+                toMainMenu('remoteListener')
               ]
             },
             {
@@ -115,7 +122,8 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                   ]
                 },
                 { nodeName: 'button', attributes: { className: 'remote-code-submit', type: 'button', innerHTML: 'Find Room' }, eventListeners: { click: listener('remoteListener') } },
-                { nodeName: 'div', attributes: { className: 'remote-code-status' } }
+                { nodeName: 'div', attributes: { className: 'remote-code-status' } },
+                toMainMenu('remoteListener')
               ]
             },
             {
@@ -127,7 +135,8 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                 { nodeName: 'p', attributes: { className: 'remote-join-message' } },
                 nameField({ id: 'remote-join-name', label: 'Your Name', kind: 'player', max: 24, listenerFunc: 'remoteListener' }),
                 { nodeName: 'button', attributes: { className: 'remote-join-submit', type: 'button', innerHTML: 'Join' }, eventListeners: { click: listener('remoteListener') } },
-                { nodeName: 'div', attributes: { className: 'remote-join-status' } }
+                { nodeName: 'div', attributes: { className: 'remote-join-status' } },
+                toMainMenu('remoteListener')
               ]
             }
           ]
@@ -190,7 +199,7 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
             // What the host has chosen, for the guests
             { nodeName: 'ul', attributes: { className: 'waiting-room-settings', 'aria-label': 'Game settings', style: { display: 'none' } } },
             { nodeName: 'div', attributes: { className: 'waiting-room-status' } },
-            { nodeName: 'button', attributes: { className: 'waiting-room-leave', type: 'button', innerHTML: 'Leave' }, eventListeners: { click: listener('remoteListener') } }
+            { nodeName: 'button', attributes: { className: 'waiting-room-leave', type: 'button', innerHTML: 'Leave to main menu' }, eventListeners: { click: listener('remoteListener') } }
           ]
         },
         {
@@ -291,7 +300,8 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                 type: 'submit',
                 value: 'Start'
               }
-            }
+            },
+            toMainMenu('presetListener')
           ]
         }
       ]

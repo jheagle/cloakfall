@@ -66,3 +66,67 @@ body:not(:has(main .main-menu)) .intro-demo
 .game-header, main.game
   position: relative
   z-index: 1
+
+// The ways back to the main menu before a game starts (CLOA-62): at the end of each lobby screen, and above the board
+// while ships are placed and the order is chosen (src/view/leaveGame.ts), with its question over the board
+.leave-game button, .main-menu .to-main-menu
+  box-sizing: border-box
+  min-height: 4.4rem
+  padding: .4rem 1.4rem
+  border: .1rem solid #3a4770
+  border-radius: .8rem
+  background-color: #10172c
+  color: #e8ecf8
+  font: inherit
+  font-size: 1.6rem
+  cursor: pointer
+
+  &:hover, &:focus-visible
+    border-color: #ff8a3d
+
+.main-menu .to-main-menu
+  display: block
+  width: 100%
+
+.leave-game
+  position: relative
+  // Over the board and the placement panel
+  z-index: 20
+  padding: .8rem .8rem 0
+  text-align: left
+
+  .leave-game-yes
+    border-color: #ff8a3d
+    background-color: #ff8a3d
+    color: #10172c
+    font-weight: 700
+
+.leave-game-question
+  position: absolute
+  top: calc(100% + .8rem)
+  left: .8rem
+  box-sizing: border-box
+  width: min(36rem, calc(100% - 1.6rem))
+  padding: 1.6rem
+  border: .1rem solid #3a4770
+  border-radius: 1.2rem
+  background-color: #070b16
+  color: #e8ecf8
+  font-size: 1.6rem
+
+  &:not([hidden])
+    display: flex
+    flex-wrap: wrap
+    gap: .8rem
+
+  p
+    flex: 1 1 100%
+    margin: 0 0 .4rem
+
+  button
+    flex: 1 1 10rem
+
+// The button takes the room which is otherwise empty above the boards, so the panel under them stays where it was
+body.is-setting-up main.game > .boards
+  margin-bottom: 0
+  padding-top: .8rem
