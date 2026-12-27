@@ -1126,9 +1126,9 @@ describe('limits (hardening H3/H4/H5)', () => {
   })
 
   test('a room in use stays open past roomIdleMs', async () => {
-    // Used every 200 ms for longer than the idle time. A busy machine can hold a test up for half a second: at 400 ms that closed
-    // the room now and then
-    await restartWith({ limits: { roomIdleMs: 1500 } })
+    // Used every 200 ms, past the second look for idle rooms (one each roomIdleMs), which would close an unused one. With
+    // 400 ms here a short stall on a busy machine closed the room now and then
+    await restartWith({ limits: { roomIdleMs: 1000 } })
     const host = connect()
     const state = await emit<RoomState>(host, 'createRoom', { name: 'Ann', roomName: 'Busy' })
     for (let i = 0; i < 12; ++i) {
