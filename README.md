@@ -182,16 +182,6 @@ time, or null for no limit), sent on the document. Online games send it from the
 <dt><a href="#FLASH_MS">FLASH_MS</a></dt>
 <dd><p>How long the struck cell flashes.</p>
 </dd>
-<dt><a href="#__createBinding">__createBinding</a></dt>
-<dd><p>The player bar: a bar fixed to the bottom of the screen during play, with every player&#39;s name, status and turn,
-that also chooses which opponent&#39;s board is shown on a phone (one at a time, full width; wide screens show every
-board and the bar scrolls to the one tapped).</p>
-<p>It runs entirely in the viewer&#39;s own browser, outside the game&#39;s tree, the same way remoteGame.ts&#39;s countdown
-does: in online play every listener inside the tree is forwarded to the server, and every push rebuilds what is
-inside <main>, so a tap there would go to the server and a choice kept there would be overwritten. Instead it
-reads the rendered page (the players&#39; role classes and playerStats.ts&#39;s data-status / data-turn) whenever <main>
-changes, and shows the chosen board with a stylesheet of its own. Local and online games work the same way.</p>
-</dd>
 <dt><a href="#ONE_BOARD_MAX_WIDTH_PX">ONE_BOARD_MAX_WIDTH_PX</a></dt>
 <dd><p>Wider than this, every board is shown (side by side); narrower, one opponent at a time.</p>
 </dd>
@@ -1797,20 +1787,6 @@ time, or null for no limit), sent on the document. Online games send it from the
 
 ## FLASH\_MS
 How long the struck cell flashes.
-
-**Kind**: global variable  
-<a name="__createBinding"></a>
-
-## \_\_createBinding
-The player bar: a bar fixed to the bottom of the screen during play, with every player's name, status and turn,
-that also chooses which opponent's board is shown on a phone (one at a time, full width; wide screens show every
-board and the bar scrolls to the one tapped).
-
-It runs entirely in the viewer's own browser, outside the game's tree, the same way remoteGame.ts's countdown
-does: in online play every listener inside the tree is forwarded to the server, and every push rebuilds what is
-inside <main>, so a tap there would go to the server and a choice kept there would be overwritten. Instead it
-reads the rendered page (the players' role classes and playerStats.ts's data-status / data-turn) whenever <main>
-changes, and shows the chosen board with a stylesheet of its own. Local and online games work the same way.
 
 **Kind**: global variable  
 <a name="ONE_BOARD_MAX_WIDTH_PX"></a>
