@@ -5,6 +5,7 @@ import playerColour from './playerColours'
 import playerSet from '../components/pieces/playerSet'
 import playerStats from '../components/pieces/playerStats'
 import { orderPick } from './orderPicks'
+import pickRobotStyle from '../robot/pickRobotStyle'
 import waterTile from '../components/pieces/waterTile'
 import { labelBoard, labelBoardTiles } from '../cells/labelTile'
 import type { DomItem } from 'treeloom/dist/domItem/types'
@@ -26,6 +27,7 @@ const buildPlayers = (humans: number, root: DomItem, robots: number = 0, players
   }
   const player = playerSet({}, `Player ${players.length + 1}`)
   player.isRobot = humans <= 0
+  player.robotStyle = player.isRobot ? pickRobotStyle(players) : null
   // Used for the player's own name in their stats panel (playerStats.ts) and their entry in the player bar
   // (view/playerBar.ts) - no longer for any border or glow: only the current attacker is highlighted (updatePlayer.ts).
   player.colour = playerColour(players.length)

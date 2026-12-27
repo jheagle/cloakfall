@@ -2,6 +2,7 @@ import treeloom from 'treeloom'
 import type { DomItem, WithTraits } from 'treeloom/dist/domItem/types'
 import type hasTraitType from 'treeloom/dist/domItem/traits/hasTrait'
 import type { Matrix, MatrixColumn } from 'treeloom-matrix/dist/grid/types'
+import type { RobotStyle } from './robot/robotStyles'
 
 /**
  * The traits of a game: a tile (a treeloom-matrix column which also has a ship and a hit state) and a player. They are
@@ -15,6 +16,8 @@ declare module 'treeloom/dist/domItem/types' {
     'cloakfall.player': {
       name: string
       isRobot: boolean
+      /** How a robot plays (robot/robotStyles.ts); null for a human, and in what online players are sent. */
+      robotStyle: RobotStyle | null
       /** The colour this player is identified by on the boards. */
       colour: string
       status: number

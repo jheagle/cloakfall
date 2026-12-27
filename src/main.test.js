@@ -193,10 +193,10 @@ describe('robots playing each other', () => {
     games.forEach(({ attacks }) => expect(attacks.length).toBeLessThanOrEqual(200))
   })
 
-  test('after damaging a ship, the robot goes after the cells next to the hit parts', () => {
+  test('after damaging a ship, every robot but the gambler goes after the cells next to the hit parts', () => {
     let followUps = 0
     games.forEach(({ attacks }) => {
-      attacks.filter(attack => attack.damaged.length > 0).forEach(attack => {
+      attacks.filter(attack => attack.damaged.length > 0 && attack.attacker.robotStyle !== 'gambler').forEach(attack => {
         const damagedParts = attack.damaged.flatMap(ship => ship.parts).filter(part => part.isHit || attack.hitCells.includes(part))
         const nextToDamage = damagedParts.flatMap(part => neighbours(part, attack.victim)).filter(cell => !attack.hitCells.includes(cell))
         if (nextToDamage.length > 0) {

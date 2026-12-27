@@ -10,6 +10,7 @@ const playerSet = (board: Board | Record<string, never> = {}, name: string = '')
   has: { 'cloakfall.player': true },
   name,
   isRobot: false,
+  robotStyle: null,
   colour: '',
   status: 100,
   turnCnt: 0,

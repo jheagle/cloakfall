@@ -336,6 +336,9 @@ won 54% with it, and 63% without (CLOA-54).</p>
 <dt><a href="#pending">pending</a></dt>
 <dd><p>The pending random shot, per game root: whose turn it is waiting on, and its timer.</p>
 </dd>
+<dt><a href="#BOLD_AFTER">BOLD_AFTER</a></dt>
+<dd><p>How many ships a bolder robot loses before it goes for the leader.</p>
+</dd>
 <dt><a href="#fullRenderForwarding">fullRenderForwarding</a></dt>
 <dd><p>Whether forwarding was on when each root&#39;s game was last rendered in full; only set while a remote game is shown.
 A push can be reconciled into what is rendered only when forwarding hasn&#39;t changed since: treeloom decides whether
@@ -1080,19 +1083,35 @@ WARNING: This is a recursive function.</p>
 </dd>
 <dt><a href="#eliminationRule">eliminationRule(players)</a></dt>
 <dd><p>Elimination first: attack the player with the fewest hits still needed to sink everything they have left, so the
-robot knocks them out soonest. Ties are picked at random. This is the rule the game uses.</p>
+robot knocks them out soonest. Ties are picked at random.</p>
+</dd>
+<dt><a href="#leaderRule">leaderRule(players)</a></dt>
+<dd><p>The leader first: attack the player with the most hits still needed, so nobody gets away with letting the others fight.</p>
+</dd>
+<dt><a href="#anyoneRule">anyoneRule(players)</a></dt>
+<dd><p>Anyone who is still in the game.</p>
 </dd>
 <dt><a href="#hitChanceRule">hitChanceRule(players)</a></dt>
 <dd><p>Hit chance first: attack the player whose best cell has the highest chance of holding a ship part. Not used by the game
 yet. In simulation it prolongs games, because it favours boards with more ship left, but a game style which scores hits
 may want it.</p>
 </dd>
-<dt><a href="#selectTargetPlayer">selectTargetPlayer(players, rule)</a></dt>
-<dd><p>Choose which player to attack, using the rule for the game style (elimination for now).</p>
+<dt><a href="#victimRuleFor">victimRuleFor(robot)</a></dt>
+<dd><p>Whom a robot goes for, by its style (robotStyles.ts). It only uses what every player can see, and its own fleet.</p>
 </dd>
-<dt><a href="#selectTargetCoordinate">selectTargetCoordinate(victim)</a></dt>
+<dt><a href="#selectTargetPlayer">selectTargetPlayer(players, rule)</a></dt>
+<dd><p>Choose which player to attack, using the rule of the robot&#39;s style (elimination without one).</p>
+</dd>
+<dt><a href="#selectTargetCoordinate">selectTargetCoordinate(victim, isRisky)</a></dt>
 <dd><p>Choose which coordinate to attack, in layers: the density model first, then the checkerboard over every unattacked
 cell. Nothing is drawn while choosing: only the shot shows (only the current attacker is highlighted).</p>
+</dd>
+<dt><a href="#riskyTarget">riskyTarget(heat, random)</a></dt>
+<dd><p>The gambler&#39;s square: any that may hold a ship, where one twice as likely as another is picked four times as often.
+So it mostly follows up on a hit, but not always.</p>
+</dd>
+<dt><a href="#pickRobotStyle">pickRobotStyle(players)</a></dt>
+<dd><p>A random style for the next robot of a game: one that no other robot in it has, while there are any.</p>
 </dd>
 <dt><a href="#shade">shade(intensity)</a></dt>
 <dd><p>A faint yellow for the weakest cells up to a solid one for the strongest, so the spread of the scores shows.</p>
@@ -1294,7 +1313,7 @@ their business in the first place. Name and ship list are never secret, so nothi
 <dt><a href="#redactPlayer">redactPlayer(player, viewer)</a></dt>
 <dd><p>One player, redacted for a given viewer: a clone of the real player, with its board and fleet redacted per
 redactBoard/redactShip (and the sensor scan&#39;s shading removed unless the viewer is the attacker who has it on), its own placement panel disabled, and its own hint checkbox removed entirely, all
-unless this is that player&#39;s own viewer. Everything else (name, colour, robot/human, overall status, whose
+unless this is that player&#39;s own viewer. A robot&#39;s style is left out. Everything else (name, colour, robot/human, overall status, whose
 turn it is) passes through unchanged. children is kept in step with whichever of its own entries changed, by
 index, rather than assumed to always be exactly [turn-badge, board, stats] - a remote game&#39;s own fourth
 child (its placement panel) would otherwise silently be dropped.</p>
@@ -2095,6 +2114,12 @@ Games started and not yet finished or left, per page root: what a quit, restart 
 
 ## pending
 The pending random shot, per game root: whose turn it is waiting on, and its timer.
+
+**Kind**: global constant  
+<a name="BOLD_AFTER"></a>
+
+## BOLD\_AFTER
+How many ships a bolder robot loses before it goes for the leader.
 
 **Kind**: global constant  
 <a name="fullRenderForwarding"></a>
@@ -4181,7 +4206,29 @@ The players still afloat, or everyone when none is.
 
 ## eliminationRule(players)
 Elimination first: attack the player with the fewest hits still needed to sink everything they have left, so the
-robot knocks them out soonest. Ties are picked at random. This is the rule the game uses.
+robot knocks them out soonest. Ties are picked at random.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| players | 
+
+<a name="leaderRule"></a>
+
+## leaderRule(players)
+The leader first: attack the player with the most hits still needed, so nobody gets away with letting the others fight.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| players | 
+
+<a name="anyoneRule"></a>
+
+## anyoneRule(players)
+Anyone who is still in the game.
 
 **Kind**: global function  
 
@@ -4202,10 +4249,21 @@ may want it.
 | --- |
 | players | 
 
+<a name="victimRuleFor"></a>
+
+## victimRuleFor(robot)
+Whom a robot goes for, by its style (robotStyles.ts). It only uses what every player can see, and its own fleet.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| robot | 
+
 <a name="selectTargetPlayer"></a>
 
 ## selectTargetPlayer(players, rule)
-Choose which player to attack, using the rule for the game style (elimination for now).
+Choose which player to attack, using the rule of the robot's style (elimination without one).
 
 **Kind**: global function  
 
@@ -4216,15 +4274,40 @@ Choose which player to attack, using the rule for the game style (elimination fo
 
 <a name="selectTargetCoordinate"></a>
 
-## selectTargetCoordinate(victim)
+## selectTargetCoordinate(victim, isRisky)
 Choose which coordinate to attack, in layers: the density model first, then the checkerboard over every unattacked
 cell. Nothing is drawn while choosing: only the shot shows (only the current attacker is highlighted).
 
 **Kind**: global function  
 
-| Param |
-| --- |
-| victim | 
+| Param | Default | Description |
+| --- | --- | --- |
+| victim |  |  |
+| isRisky | <code>false</code> | take a less likely square now and then (the gambler) |
+
+<a name="riskyTarget"></a>
+
+## riskyTarget(heat, random)
+The gambler's square: any that may hold a ship, where one twice as likely as another is picked four times as often.
+So it mostly follows up on a hit, but not always.
+
+**Kind**: global function  
+
+| Param | Description |
+| --- | --- |
+| heat | the squares that may hold a ship, at least one |
+| random | from 0 up to 1 |
+
+<a name="pickRobotStyle"></a>
+
+## pickRobotStyle(players)
+A random style for the next robot of a game: one that no other robot in it has, while there are any.
+
+**Kind**: global function  
+
+| Param | Description |
+| --- | --- |
+| players | the players so far |
 
 <a name="shade"></a>
 
@@ -4688,7 +4771,7 @@ their business in the first place. Name and ship list are never secret, so nothi
 ## redactPlayer(player, viewer)
 One player, redacted for a given viewer: a clone of the real player, with its board and fleet redacted per
 redactBoard/redactShip (and the sensor scan's shading removed unless the viewer is the attacker who has it on), its own placement panel disabled, and its own hint checkbox removed entirely, all
-unless this is that player's own viewer. Everything else (name, colour, robot/human, overall status, whose
+unless this is that player's own viewer. A robot's style is left out. Everything else (name, colour, robot/human, overall status, whose
 turn it is) passes through unchanged. children is kept in step with whichever of its own entries changed, by
 index, rather than assumed to always be exactly [turn-badge, board, stats] - a remote game's own fourth
 child (its placement panel) would otherwise silently be dropped.

@@ -3,6 +3,7 @@ import getAttackLock from '../attack/attackLock'
 import queueTimeout from '../queue'
 import selectTargetCoordinate from './selectTargetCoordinate'
 import selectTargetPlayer from './selectTargetPlayer'
+import victimRuleFor from './victimRuleFor'
 import type { Player, Tile } from '../types'
 
 /**
@@ -22,11 +23,11 @@ export const ROBOT_NEXT_SHOT_MS = 600
  */
 const computerAttack = (player: Player, players: Player[], wait: number = ROBOT_TURN_MS): Player[] => {
   const opponents = players.filter(p => !p.attacker)
-  const victim = selectTargetPlayer(opponents)
+  const victim = selectTargetPlayer(opponents, victimRuleFor(player))
   // The lock stays on while the robot takes its turn, so nothing can be attacked in the meantime
   const attackLock = getAttackLock(player)
   attackLock.isLocked = true
-  const target = selectTargetCoordinate(victim) as Tile
+  const target = selectTargetCoordinate(victim, player.robotStyle === 'gambler') as Tile
   queueTimeout(player, () => {
     attackLock.isLocked = false
     return attackFleet(target)
