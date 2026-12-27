@@ -8,10 +8,10 @@ import { io as ioClient } from 'socket.io-client'
 import treeloom from 'treeloom'
 import startMenu from './startMenu'
 import presetListener from './presetListener'
-import remoteListener, { showRemoteEntry, enterWaitingRoom } from './remoteListener'
+import remoteListener, { getLastRoomState, showRemoteEntry, enterWaitingRoom } from './remoteListener'
 import beginRound from './beginRound'
 import { createLobbyServer } from '../../server/lobbyServer'
-import { connectLobbySocket, disconnectLobbySocket } from '../network/lobbySocket'
+import { connectLobbySocket, disconnectLobbySocket, hostGameAction } from '../network/lobbySocket'
 import { leaveRemoteGame } from '../network/remoteGame'
 
 let server
@@ -416,6 +416,39 @@ describe('the Online Multiplayer tile and its lobby', () => {
     const joinerPlayers = joinerView.children.find(child => child.attributes.className === 'boards').children
     expect(joinerPlayers).toHaveLength(1)
     expect(joinerPlayers[0].name).toBe('Bob')
+  })
+
+  test('after a game, the waiting room has the settings the host started it with; a new room has the usual ones', async () => {
+    connectLobbySocket(baseUrl)
+    const doc = openMenu()
+    const settings = () => ({
+      hints: byName(doc, 'waiting-room-hints').element.value,
+      robots: byName(doc, 'waiting-room-robots').element.value,
+      nameWhenDestroyed: byName(doc, 'waiting-room-name-when-destroyed').element.checked,
+      extraShot: byName(doc, 'waiting-room-extra-shot').element.value
+    })
+    const usual = { hints: 'optional', robots: '0', nameWhenDestroyed: false, extraShot: 'off' }
+    await hostRoom(doc, 'Pirate Battle', 'Alice')
+    expect(settings()).toEqual(usual)
+    const { roomCode } = getLastRoomState()
+    await rawEmit(rawPlayer(), 'joinRoom', { roomCode, name: 'Bob' })
+    await waitFor(() => byName(doc, 'waiting-room-robots').element.max === '2')
+    byName(doc, 'waiting-room-hints').element.value = 'limit-3'
+    byName(doc, 'waiting-room-robots').element.value = '2'
+    byName(doc, 'waiting-room-name-when-destroyed').element.checked = true
+    byName(doc, 'waiting-room-extra-shot').element.value = 'until-miss'
+    byClass(doc, 'waiting-room-start').element.click()
+    await waitFor(() => treeloom.getChildrenByClass('boards', doc.body).length > 0)
+
+    // Someone joined while it was on, so there's one seat less for robots
+    await rawEmit(rawPlayer(), 'joinRoom', { roomCode, name: 'Cleo' })
+    await hostGameAction('lobby')
+    await waitFor(() => treeloom.getChildrenByClass('waiting-room', doc.body).length > 0)
+    expect(settings()).toEqual({ hints: 'limit-3', robots: '1', nameWhenDestroyed: true, extraShot: 'until-miss' })
+
+    // Another room, on a menu drawn again
+    enterWaitingRoom(byClass(startMenu(doc), 'main-menu'), { ...getLastRoomState(), roomCode: 'WXYZ' })
+    expect(settings()).toEqual(usual)
   })
 
   // The real timer that ends placement runs on the server (see remotePlacement.ts's PLACEMENT_TIMEOUT_MS) -
