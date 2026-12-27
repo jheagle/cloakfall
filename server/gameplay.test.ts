@@ -344,6 +344,29 @@ describe('the per-turn timeout', () => {
     game.stop()
   })
 
+  test('Salvo (CLOA-54): a shot for each ship, each with the full time, and everyone sees how many are left', async () => {
+    const game = startRoomGame([['alice-socket', 'Alice'], ['bob-socket', 'Bob']], 'optional', () => {}, 0, { nameWhenDestroyed: false, extraShot: 'salvo' })
+    const pushes = new Map<string, DomItem>()
+    watchRoomGame(game, (seatId, redactedBody) => pushes.set(seatId, redactedBody))
+    await playToRealGame(game)
+    const attacker = game.players.find(player => player.attacker) as any
+    const victim = game.players.find(player => !player.attacker) as any
+    const left = (): string[] => [...pushes.values()].map(body => playersOf(body).find(player => player.name === attacker.name).playerStats.attributes['data-shots-left'])
+    // The turn's start is drawn in steps, each pushed
+    await jest.advanceTimersByTimeAsync(500)
+    expect(left()).toEqual(['5', '5'])
+    await jest.advanceTimersByTimeAsync(TURN_TIMEOUT_MS - 2500)
+    attackFleet(tileAt(victim, 9, 9))
+    await jest.advanceTimersByTimeAsync(TURN_TIMEOUT_MS - 2000)
+    expect(attacker.attacker).toBe(true)
+    expect(left()).toEqual(['4', '4'])
+    // Nobody fires: each shot left is taken at random when its time is up, and then the turn passes
+    await jest.advanceTimersByTimeAsync(TURN_TIMEOUT_MS * 4)
+    expect([attacker.attacker, victim.attacker, hitCount(victim)]).toEqual([false, true, 5])
+    expect(left()).toEqual(['0', '0'])
+    game.stop()
+  })
+
   test('stop() ends it: no random shot once the deadline passes, and no new deadline on a later turn', async () => {
     const game = startRoomGame([['alice-socket', 'Alice'], ['bob-socket', 'Bob']], 'optional')
     watchRoomGame(game, () => {})

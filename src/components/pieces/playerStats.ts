@@ -86,7 +86,9 @@ const playerStats = (player: Player, status: string = '', item: DomItem = player
       // the bar kept the game in play and left the drawer and banner over the final score)
       'data-turn': status === 'WINNER' ? 'winner' : (player.attacker ? 'attacker' : ''),
       // Extra shots this turn, for the turn banner (view/turnBanner.ts)
-      'data-extra-shots': String(player.attacker ? player.extraShots : 0)
+      'data-extra-shots': String(player.attacker ? player.extraShots : 0),
+      // Shots left in Salvo, 0 without it
+      'data-shots-left': String(player.attacker ? player.shotsLeft : 0)
     },
     children: [
       {

@@ -268,6 +268,9 @@ background, and distinct from one another.</p>
 <dd><p>How long a robot takes over its turn before it fires, so its shots can be followed (the pace three 400 ms stages of
 the robot&#39;s thinking used to set; the robots-only pace setting, CLOA-9, will make this adjustable).</p>
 </dd>
+<dt><a href="#ROBOT_NEXT_SHOT_MS">ROBOT_NEXT_SHOT_MS</a></dt>
+<dd><p>The same for each shot after its first in Salvo: at full length five shots would take six seconds.</p>
+</dd>
 <dt><a href="#LOBBY_PORT">LOBBY_PORT</a></dt>
 <dd><p>The lobby server&#39;s port (server/lobbyServer.ts).</p>
 </dd>
@@ -311,6 +314,10 @@ everyone else&#39;s view).</p>
 to the next player&#39;s point of view at once, so without a pause the shooter never saw where their shot landed. Other
 games keep their pace: a robot takes its own time before firing (computerAttack&#39;s ROBOT_TURN_MS), and online every
 player keeps their own view.</p>
+</dd>
+<dt><a href="#EVEN_START_SHOTS">EVEN_START_SHOTS</a></dt>
+<dd><p>The shots on the first turn of a Salvo game with the even start. In games between two robots, the player who goes first
+won 54% with it, and 63% without (CLOA-54).</p>
 </dd>
 </dl>
 
@@ -414,7 +421,8 @@ and a step queued for a game that has since been stopped is skipped.</p>
 <dd><p>What the banner says for a turn: the viewer&#39;s own (&quot;Your turn, Ann&quot;: in local multiplayer the player holding the
 device; &quot;Your turn, Ann: choose a target&quot; with two or more boards to fire at), someone else&#39;s while the viewer
 waits, or, with no viewer at all (robots only), who is firing. Null between turns (nobody firing), when the banner
-keeps what it said. When a hit gave the attacker another shot (attack/extraShot.ts), it says so.</p>
+keeps what it said. When a hit gave the attacker another shot, or in Salvo they have several (attack/extraShot.ts),
+it says so.</p>
 </dd>
 <dt><a href="#secondsLeft">secondsLeft()</a></dt>
 <dd><p>Seconds left until a deadline, never below 0.</p>
@@ -1131,7 +1139,7 @@ Cells already attacked score zero. Unattacked cells next to a hit on an unsunk s
 scoreTargets, then turned into a share of that ship&#39;s total, so a ship counts once however many placements it has.
 Not used by the game&#39;s robot yet: it is kept for game styles where the chance of a hit matters more than elimination.</p>
 </dd>
-<dt><a href="#computerAttack">computerAttack(player, players)</a></dt>
+<dt><a href="#computerAttack">computerAttack(player, players, wait)</a></dt>
 <dd><p>Main AI logic for computer to attack, selects a target then performs attack function.</p>
 </dd>
 <dt><a href="#clearChildren">clearChildren()</a></dt>
@@ -1538,7 +1546,7 @@ replaces it, with a dice button for another random name and a × to clear it.</p
 <dd><p>The sensor-scan choices, the same for a local game and an online one (HintSetting, setup/gameOptions.ts).</p>
 </dd>
 <dt><a href="#extraShotOptions">extraShotOptions()</a></dt>
-<dd><p>The choices for the house rule &quot;A hit gives another shot&quot; (ExtraShotSetting, setup/gameOptions.ts).</p>
+<dd><p>The choices for the house rule &quot;Shots each turn&quot; (ExtraShotSetting, setup/gameOptions.ts).</p>
 </dd>
 <dt><a href="#mainMenu">mainMenu()</a></dt>
 <dd><p>The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
@@ -1612,8 +1620,8 @@ Online rooms run the same game code on the server (their session has onAttackerC
 </dd>
 <dt><a href="#updateScore">updateScore(hitShip, sunkShip, players)</a></dt>
 <dd><p>Update all game stats after each player round: pass the turn (after a short pause in local multiplayer, with the
-attack lock on so nothing else can be fired meanwhile), or end the game. With the house rule for it, a hit gives the
-shooter another shot instead (extraShot.ts).</p>
+attack lock on so nothing else can be fired meanwhile), or end the game. In Salvo, or with the house rule
+for a hit, the shooter may have another shot first (extraShot.ts).</p>
 </dd>
 <dt><a href="#updatePlayerStats">updatePlayerStats(player, status)</a></dt>
 <dd></dd>
@@ -1646,6 +1654,11 @@ in the same turn doesn&#39;t use another.</p>
 <dt><a href="#endScan">endScan(player)</a></dt>
 <dd><p>A player&#39;s turn is over: a limited scan ends with it, so the next one is only used when they ask for it again.
 Without a limit the scan stays on for their next turns, as they left it.</p>
+</dd>
+<dt><a href="#salvoShots">salvoShots(player)</a></dt>
+<dd><p>How many shots a player gets for the turn that starts now in Salvo: one for each ship they still have, or
+EVEN_START_SHOTS on the game&#39;s very first turn with the even start. Without Salvo 0, for not counted. It&#39;s set once a
+turn, before the turn is counted.</p>
 </dd>
 <dt><a href="#randomAttack">randomAttack(attacker, players)</a></dt>
 <dd><p>Attack a random still-unhit cell on a random still-afloat opponent&#39;s board - no targeting logic at all,
@@ -1689,11 +1702,11 @@ uses what a player can already see: attacked cells, hit parts and the lengths of
 </dd>
 <dt><a href="#findNextAttacker">findNextAttacker(attacker, players, attackerIndex)</a></dt>
 <dd></dd>
-<dt><a href="#earnsExtraShot">earnsExtraShot(shooter, hitShip)</a></dt>
-<dd><p>Whether a shot gives its shooter another one in the same turn, by the house rule &quot;A hit gives another shot&quot;
-(CLOA-57).</p>
+<dt><a href="#hasAnotherShot">hasAnotherShot(shooter, hitShip)</a></dt>
+<dd><p>Whether the shooter has another shot in the same turn after this one: in Salvo while there are shots left, or for a hit
+by the house rule for it (CLOA-57).</p>
 </dd>
-<dt><a href="#keepTurn">keepTurn(shooter, sunkShip, players)</a></dt>
+<dt><a href="#keepTurn">keepTurn(shooter, hitShip, sunkShip, players)</a></dt>
 <dd><p>Give the shooter another shot instead of passing the turn: everything a turn&#39;s start sets up for the next shot, but
 it&#39;s still the same turn, so it isn&#39;t counted again and a limited sensor scan stays on.</p>
 </dd>
@@ -1970,6 +1983,12 @@ How long a robot takes over its turn before it fires, so its shots can be follow
 the robot's thinking used to set; the robots-only pace setting, CLOA-9, will make this adjustable).
 
 **Kind**: global variable  
+<a name="ROBOT_NEXT_SHOT_MS"></a>
+
+## ROBOT\_NEXT\_SHOT\_MS
+The same for each shot after its first in Salvo: at full length five shots would take six seconds.
+
+**Kind**: global variable  
 <a name="LOBBY_PORT"></a>
 
 ## LOBBY\_PORT
@@ -2045,6 +2064,13 @@ How long a shot's result stays in view before the turn passes, in local multipla
 to the next player's point of view at once, so without a pause the shooter never saw where their shot landed. Other
 games keep their pace: a robot takes its own time before firing (computerAttack's ROBOT_TURN_MS), and online every
 player keeps their own view.
+
+**Kind**: global variable  
+<a name="EVEN_START_SHOTS"></a>
+
+## EVEN\_START\_SHOTS
+The shots on the first turn of a Salvo game with the even start. In games between two robots, the player who goes first
+won 54% with it, and 63% without (CLOA-54).
 
 **Kind**: global variable  
 <a name="waiting"></a>
@@ -2272,7 +2298,8 @@ and a step queued for a game that has since been stopped is skipped.
 What the banner says for a turn: the viewer's own ("Your turn, Ann": in local multiplayer the player holding the
 device; "Your turn, Ann: choose a target" with two or more boards to fire at), someone else's while the viewer
 waits, or, with no viewer at all (robots only), who is firing. Null between turns (nobody firing), when the banner
-keeps what it said. When a hit gave the attacker another shot (attack/extraShot.ts), it says so.
+keeps what it said. When a hit gave the attacker another shot, or in Salvo they have several (attack/extraShot.ts),
+it says so.
 
 **Kind**: global function  
 
@@ -4342,15 +4369,16 @@ Not used by the game's robot yet: it is kept for game styles where the chance of
 
 <a name="computerAttack"></a>
 
-## computerAttack(player, players)
+## computerAttack(player, players, wait)
 Main AI logic for computer to attack, selects a target then performs attack function.
 
 **Kind**: global function  
 
-| Param |
-| --- |
-| player | 
-| players | 
+| Param | Description |
+| --- | --- |
+| player |  |
+| players |  |
+| wait | how long it takes before firing |
 
 <a name="clearChildren"></a>
 
@@ -5211,7 +5239,7 @@ The sensor-scan choices, the same for a local game and an online one (HintSettin
 <a name="extraShotOptions"></a>
 
 ## extraShotOptions()
-The choices for the house rule "A hit gives another shot" (ExtraShotSetting, setup/gameOptions.ts).
+The choices for the house rule "Shots each turn" (ExtraShotSetting, setup/gameOptions.ts).
 
 **Kind**: global function  
 <a name="mainMenu"></a>
@@ -5450,8 +5478,8 @@ Online rooms run the same game code on the server (their session has onAttackerC
 
 ## updateScore(hitShip, sunkShip, players)
 Update all game stats after each player round: pass the turn (after a short pause in local multiplayer, with the
-attack lock on so nothing else can be fired meanwhile), or end the game. With the house rule for it, a hit gives the
-shooter another shot instead (extraShot.ts).
+attack lock on so nothing else can be fired meanwhile), or end the game. In Salvo, or with the house rule
+for a hit, the shooter may have another shot first (extraShot.ts).
 
 **Kind**: global function  
 
@@ -5557,6 +5585,19 @@ in the same turn doesn't use another.
 ## endScan(player)
 A player's turn is over: a limited scan ends with it, so the next one is only used when they ask for it again.
 Without a limit the scan stays on for their next turns, as they left it.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| player | 
+
+<a name="salvoShots"></a>
+
+## salvoShots(player)
+How many shots a player gets for the turn that starts now in Salvo: one for each ship they still have, or
+EVEN_START_SHOTS on the game's very first turn with the even start. Without Salvo 0, for not counted. It's set once a
+turn, before the turn is counted.
 
 **Kind**: global function  
 
@@ -5686,11 +5727,11 @@ Based on the current attacker and list of players, return the next attacker.
 | players | 
 | attackerIndex | 
 
-<a name="earnsExtraShot"></a>
+<a name="hasAnotherShot"></a>
 
-## earnsExtraShot(shooter, hitShip)
-Whether a shot gives its shooter another one in the same turn, by the house rule "A hit gives another shot"
-(CLOA-57).
+## hasAnotherShot(shooter, hitShip)
+Whether the shooter has another shot in the same turn after this one: in Salvo while there are shots left, or for a hit
+by the house rule for it (CLOA-57).
 
 **Kind**: global function  
 
@@ -5701,7 +5742,7 @@ Whether a shot gives its shooter another one in the same turn, by the house rule
 
 <a name="keepTurn"></a>
 
-## keepTurn(shooter, sunkShip, players)
+## keepTurn(shooter, hitShip, sunkShip, players)
 Give the shooter another shot instead of passing the turn: everything a turn's start sets up for the next shot, but
 it's still the same turn, so it isn't counted again and a limited sensor scan stays on.
 
@@ -5710,6 +5751,7 @@ it's still the same turn, so it isn't counted again and a limited sensor scan st
 | Param | Description |
 | --- | --- |
 | shooter |  |
+| hitShip |  |
 | sunkShip |  |
 | players | the players still in the game |
 

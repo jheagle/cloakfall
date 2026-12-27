@@ -2,7 +2,7 @@ import computerAttack from '../robot/computerAttack'
 import endGame from './endGame'
 import getAttackLock from './attackLock'
 import getNextAttacker from './getNextAttacker'
-import { earnsExtraShot, keepTurn } from './extraShot'
+import { hasAnotherShot, keepTurn } from './extraShot'
 import queueTimeout from '../queue'
 import updatePlayer from './updatePlayer'
 import { getGameMode } from '../setup/gameOptions'
@@ -30,8 +30,8 @@ const hitPause = (attacker: Player): number => getGameMode(attacker as unknown a
 
 /**
  * Update all game stats after each player round: pass the turn (after a short pause in local multiplayer, with the
- * attack lock on so nothing else can be fired meanwhile), or end the game. With the house rule for it, a hit gives the
- * shooter another shot instead (extraShot.ts).
+ * attack lock on so nothing else can be fired meanwhile), or end the game. In Salvo, or with the house rule
+ * for a hit, the shooter may have another shot first (extraShot.ts).
  * @param hitShip
  * @param sunkShip
  * @param players
@@ -39,8 +39,8 @@ const hitPause = (attacker: Player): number => getGameMode(attacker as unknown a
 const updateScore = (hitShip: boolean, sunkShip: number, players: Player[]): Player[] => {
   players = players.filter((p) => p.status > 0)
   const shooter = players.reduce((p1, p2) => p1.attacker ? p1 : p2)
-  if (players.length > 1 && earnsExtraShot(shooter, hitShip)) {
-    keepTurn(shooter, sunkShip, players)
+  if (players.length > 1 && hasAnotherShot(shooter, hitShip)) {
+    keepTurn(shooter, hitShip, sunkShip, players)
     return players
   }
   const passTurn = (): void => {

@@ -14,6 +14,7 @@ const playerSet = (board: Board | Record<string, never> = {}, name: string = '')
   status: 100,
   turnCnt: 0,
   extraShots: 0,
+  shotsLeft: 0,
   attacker: false,
   showHint: false,
   scansUsed: 0,

@@ -16,11 +16,13 @@ const hintOptions = () => [
   { nodeName: 'option', attributes: { value: 'on', innerHTML: 'On for everyone' } }
 ]
 
-/** The choices for the house rule "A hit gives another shot" (ExtraShotSetting, setup/gameOptions.ts). */
+/** The choices for the house rule "Shots each turn" (ExtraShotSetting, setup/gameOptions.ts). */
 const extraShotOptions = () => [
-  { nodeName: 'option', attributes: { value: 'off', selected: true, innerHTML: 'No' } },
-  { nodeName: 'option', attributes: { value: 'one', innerHTML: 'One extra shot' } },
-  { nodeName: 'option', attributes: { value: 'until-miss', innerHTML: 'Until you miss' } }
+  { nodeName: 'option', attributes: { value: 'off', selected: true, innerHTML: 'One' } },
+  { nodeName: 'option', attributes: { value: 'one', innerHTML: 'One more after a hit' } },
+  { nodeName: 'option', attributes: { value: 'until-miss', innerHTML: 'Until you miss' } },
+  { nodeName: 'option', attributes: { value: 'salvo', innerHTML: 'Salvo: one for each ship you have left' } },
+  { nodeName: 'option', attributes: { value: 'salvo-even', innerHTML: 'Salvo, but only 3 on the first turn' } }
 ]
 
 /**
@@ -174,7 +176,7 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                   nodeName: 'div',
                   attributes: { className: 'form-group' },
                   children: [
-                    { nodeName: 'label', attributes: { for: 'waiting-room-extra-shot', innerText: 'A hit gives another shot' } },
+                    { nodeName: 'label', attributes: { for: 'waiting-room-extra-shot', innerText: 'Shots each turn' } },
                     { nodeName: 'select', attributes: { id: 'waiting-room-extra-shot', name: 'waiting-room-extra-shot' }, children: extraShotOptions() }
                   ]
                 },
@@ -258,7 +260,7 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
               nodeName: 'div',
               attributes: { className: 'form-group rules-group' },
               children: [
-                { nodeName: 'label', attributes: { for: 'extra-shot', innerText: 'A hit gives another shot' } },
+                { nodeName: 'label', attributes: { for: 'extra-shot', innerText: 'Shots each turn' } },
                 { nodeName: 'select', attributes: { id: 'extra-shot', name: 'extra-shot' }, children: extraShotOptions() }
               ]
             },

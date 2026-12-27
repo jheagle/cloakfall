@@ -9,6 +9,7 @@ import { getGameMode } from '../setup/gameOptions'
 import { endScan, useScan } from './scans'
 import { clearHeatHint, showHeatHint, victimsOf } from './heatHint'
 import { clearValidTargets, showValidTargets } from './validTargets'
+import salvoShots from './salvoShots'
 import { syncLocalTurnTimer } from '../setup/localTurnTimer'
 import type { DomItem, DomItemRoot } from 'treeloom/dist/domItem/types'
 import type { Player } from '../types'
@@ -103,6 +104,7 @@ const updatePlayer = (player: Player, hitShip?: boolean, sunkShip: number = 0): 
     }
     applyTurnView(player)
     player.extraShots = 0
+    player.shotsLeft = salvoShots(player)
     ++player.turnCnt
   } else {
     queueTimeout(player, () => { attackLock.isLocked = false }, 0)
