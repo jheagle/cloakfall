@@ -4,7 +4,7 @@ import { enterRemoteGame, leaveRemoteGame } from '../network/remoteGame'
 import startMenu from './startMenu'
 import { show, showScreen, update } from './showLobby'
 import type { DomItem, DomItemRoot } from 'treeloom/dist/domItem/types'
-import type { HintSetting } from './gameOptions'
+import type { ExtraShotSetting, HintSetting } from './gameOptions'
 import type { RoomState } from '../../server/lobbyServer'
 import { htmlEscape } from 'si-funciona'
 import { track } from '../track'
@@ -294,7 +294,8 @@ const remoteListener = async (e: Event, target: DomItem): Promise<void> => {
     const hints = (treeloom.getChildrenByName('waiting-room-hints', waitingRoom)[0].element as HTMLSelectElement).value as HintSetting
     const robots = parseInt((treeloom.getChildrenByName('waiting-room-robots', waitingRoom)[0].element as HTMLInputElement).value) || 0
     const nameWhenDestroyed = (treeloom.getChildrenByName('waiting-room-name-when-destroyed', waitingRoom)[0].element as HTMLInputElement).checked
-    const ack = await startGame(hints, robots, nameWhenDestroyed)
+    const extraShot = (treeloom.getChildrenByName('waiting-room-extra-shot', waitingRoom)[0].element as HTMLSelectElement).value as ExtraShotSetting
+    const ack = await startGame(hints, robots, { nameWhenDestroyed, extraShot })
     if ('error' in ack) {
       update(treeloom.getChildrenByClass('waiting-room-status', waitingRoom)[0], { innerHTML: ack.error })
       return

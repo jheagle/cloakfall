@@ -8,7 +8,7 @@ describe('createUsageLog', () => {
     const lines: string[] = []
     const log = createUsageLog(line => lines.push(line), () => Date.UTC(2026, 10, 20, 12))
     log.record('room-created', {})
-    log.record('game-started', { humans: 2, robots: 1, hints: 'on', nameWhenDestroyed: false, restart: false })
+    log.record('game-started', { humans: 2, robots: 1, hints: 'on', nameWhenDestroyed: false, extraShot: 'off', restart: false })
     log.record('game-finished', { humans: 2, robots: 1, minutes: 4.5, turns: 80 })
     log.record('player-left', { during: 'waiting', players: 1 })
     log.record('player-left', { during: 'game', players: 1 })

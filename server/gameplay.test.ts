@@ -322,6 +322,28 @@ describe('the per-turn timeout', () => {
     expect(victim.attacker).toBe(true)
   })
 
+  test('a hit that gives another shot (CLOA-57) keeps the turn, with the full time again, and everyone is told', async () => {
+    const game = startRoomGame([['alice-socket', 'Alice'], ['bob-socket', 'Bob']], 'optional', () => {}, 0, { nameWhenDestroyed: false, extraShot: 'one' })
+    const pushes = new Map<string, DomItem>()
+    watchRoomGame(game, (seatId, redactedBody) => pushes.set(seatId, redactedBody))
+    await playToRealGame(game)
+    const attacker = game.players.find(player => player.attacker) as any
+    const victim = game.players.find(player => !player.attacker) as any
+
+    await jest.advanceTimersByTimeAsync(TURN_TIMEOUT_MS - 2000)
+    attackFleet(tileAt(victim, 0, 0))
+    await jest.advanceTimersByTimeAsync(TURN_TIMEOUT_MS - 2000)
+    expect([attacker.attacker, hitCount(victim)]).toEqual([true, 1])
+    pushes.forEach(body => {
+      const shown = playersOf(body).find(player => player.name === attacker.name)
+      expect([shown.attacker, shown.playerStats.attributes['data-extra-shots']]).toEqual([true, '1'])
+    })
+    // Out of time: the random shot for them is their extra one, so the turn passes
+    await jest.advanceTimersByTimeAsync(3000)
+    expect([attacker.attacker, victim.attacker, hitCount(victim)]).toEqual([false, true, 2])
+    game.stop()
+  })
+
   test('stop() ends it: no random shot once the deadline passes, and no new deadline on a later turn', async () => {
     const game = startRoomGame([['alice-socket', 'Alice'], ['bob-socket', 'Bob']], 'optional')
     watchRoomGame(game, () => {})

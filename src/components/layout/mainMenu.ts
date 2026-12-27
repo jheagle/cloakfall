@@ -16,6 +16,13 @@ const hintOptions = () => [
   { nodeName: 'option', attributes: { value: 'on', innerHTML: 'On for everyone' } }
 ]
 
+/** The choices for the house rule "A hit gives another shot" (ExtraShotSetting, setup/gameOptions.ts). */
+const extraShotOptions = () => [
+  { nodeName: 'option', attributes: { value: 'off', selected: true, innerHTML: 'No' } },
+  { nodeName: 'option', attributes: { value: 'one', innerHTML: 'One extra shot' } },
+  { nodeName: 'option', attributes: { value: 'until-miss', innerHTML: 'Until you miss' } }
+]
+
 /**
  * The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
  * game: how many humans and robots, the hint setting, and who goes first. Multiplayer asks where to play before that.
@@ -167,6 +174,14 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                   nodeName: 'div',
                   attributes: { className: 'form-group' },
                   children: [
+                    { nodeName: 'label', attributes: { for: 'waiting-room-extra-shot', innerText: 'A hit gives another shot' } },
+                    { nodeName: 'select', attributes: { id: 'waiting-room-extra-shot', name: 'waiting-room-extra-shot' }, children: extraShotOptions() }
+                  ]
+                },
+                {
+                  nodeName: 'div',
+                  attributes: { className: 'form-group' },
+                  children: [
                     { nodeName: 'label', attributes: { for: 'waiting-room-robots', innerText: 'Robots (fill empty seats)' } },
                     { nodeName: 'input', attributes: { id: 'waiting-room-robots', name: 'waiting-room-robots', type: 'number', value: 0, min: 0, max: 0 } }
                   ]
@@ -237,6 +252,14 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
               children: [
                 { nodeName: 'label', attributes: { for: 'name-when-destroyed', innerText: 'Name ships only when destroyed' } },
                 { nodeName: 'input', attributes: { id: 'name-when-destroyed', name: 'name-when-destroyed', type: 'checkbox' } }
+              ]
+            },
+            {
+              nodeName: 'div',
+              attributes: { className: 'form-group rules-group' },
+              children: [
+                { nodeName: 'label', attributes: { for: 'extra-shot', innerText: 'A hit gives another shot' } },
+                { nodeName: 'select', attributes: { id: 'extra-shot', name: 'extra-shot' }, children: extraShotOptions() }
               ]
             },
             {

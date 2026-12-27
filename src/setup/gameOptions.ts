@@ -38,6 +38,31 @@ export const setNameWhenDestroyed = (item: DomItem, nameWhenDestroyed: boolean):
 }
 
 /**
+ * The house rule "A hit gives another shot" (CLOA-57): never, one more shot in the same turn, or more until a miss.
+ */
+export type ExtraShotSetting = 'off' | 'one' | 'until-miss'
+
+export const getExtraShot = (item: DomItem): ExtraShotSetting => getSession(item).extraShot
+
+export const setExtraShot = (item: DomItem, extraShot: ExtraShotSetting): void => {
+  getSession(item).extraShot = extraShot
+}
+
+/** The house rules a game is played with, as the lobby and the waiting room choose them. */
+export interface HouseRules {
+  nameWhenDestroyed: boolean
+  extraShot: ExtraShotSetting
+}
+
+/** Every house rule off: the game as it is without them. */
+export const NO_HOUSE_RULES: HouseRules = { nameWhenDestroyed: false, extraShot: 'off' }
+
+export const setHouseRules = (item: DomItem, rules: HouseRules): void => {
+  setNameWhenDestroyed(item, rules.nameWhenDestroyed)
+  setExtraShot(item, rules.extraShot)
+}
+
+/**
  * The game type chosen on the entry screen: one player against robots, multiplayer with two to four humans, or a battle
  * of robots only.
  */

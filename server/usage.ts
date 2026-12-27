@@ -10,7 +10,7 @@ export interface UsageEvents {
   'room-created': Record<string, never>
   'room-joined': { players: number }
   'room-closed': { reason: 'host-left' | 'idle', players: number, games: number, minutes: number }
-  'game-started': { humans: number, robots: number, hints: string, nameWhenDestroyed: boolean, restart: boolean }
+  'game-started': { humans: number, robots: number, hints: string, nameWhenDestroyed: boolean, extraShot: string, restart: boolean }
   'game-finished': { humans: number, robots: number, minutes: number, turns: number }
   'game-stopped': { reason: 'restart' | 'lobby' | 'host-left' | 'idle', humans: number, robots: number, minutes: number }
   'player-left': { during: 'waiting' | 'game', players: number }

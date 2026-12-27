@@ -9,14 +9,14 @@ import randomAttack from '../src/attack/randomAttack'
 import shipsListener from '../src/attack/shipsListener'
 import { startNewGame } from '../src/setup/startNewGame'
 import { cancelRemotePlacement, startRemotePlacement } from '../src/setup/remotePlacement'
-import { setGameMode, setNameWhenDestroyed } from '../src/setup/gameOptions'
+import { NO_HOUSE_RULES, setGameMode, setHouseRules } from '../src/setup/gameOptions'
 import { getSession, stopGame } from '../src/setup/gameSession'
 import { redactGameBody } from '../src/network/redactGameState'
 import remoteFinalScore from '../src/components/layout/remoteFinalScore'
 import updatePlayerStats from '../src/attack/updatePlayerStats'
 import type { DomItem, DomItemRoot } from 'treeloom/dist/domItem/types'
 import type { ListenerFunction } from 'treeloom/dist/events/types'
-import type { HintSetting } from '../src/setup/gameOptions'
+import type { HintSetting, HouseRules } from '../src/setup/gameOptions'
 import type { Player } from '../src/types'
 
 /** Set an attribute directly on an already-rendered item - the same pattern remotePlacement.ts's own `update`
@@ -85,14 +85,14 @@ const remoteLeaveListener: ListenerFunction = () => {}
  * post-dispatch broadcast) can never see on their own. See remotePlacement.ts's startRemotePlacement.
  * @param robots fills whatever seats the room's own connected humans haven't - lobbyServer.ts's startGame
  * handler already validated this against the room's remaining capacity before calling here.
- * @param nameWhenDestroyed the house rule (gameOptions.ts)
+ * @param rules the house rules (gameOptions.ts)
  */
-export const startRoomGame = (roomPlayers: Array<[seatId: string, name: string]>, hints: HintSetting, onTimerChange: () => void = () => {}, robots: number = 0, nameWhenDestroyed: boolean = false): RoomGame => {
+export const startRoomGame = (roomPlayers: Array<[seatId: string, name: string]>, hints: HintSetting, onTimerChange: () => void = () => {}, robots: number = 0, rules: HouseRules = NO_HOUSE_RULES): RoomGame => {
   const root = buildIsolatedRoot({ attackListener, hintListener, placementListener, remotePlacementListener, remotePlayAgainListener, remoteLeaveListener, shipsListener })
   // Every seat is a connected human, so this is always the multiplayer game mode - startNewGame itself reads this
   // (its own robots-only branch would otherwise fire, since a fresh session's mode defaults to 'robots').
   setGameMode(root, 'multi')
-  setNameWhenDestroyed(root, nameWhenDestroyed)
+  setHouseRules(root, rules)
   // Local hot-seat's own final-score screen (Play Again/Change Settings/Main Menu) assumes one physical screen
   // controlling the whole game - none of those make sense yet for several independent remote clients, and
   // registering their listeners here would wire them to local-only flows (starting hot-seat placement again,

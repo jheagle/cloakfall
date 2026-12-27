@@ -28,10 +28,11 @@ export const settle = (ms = 5000) => jest.advanceTimersByTimeAsync(ms)
  * @param {number} [options.robots=0]
  * @param {boolean} [options.firstGoesFirst=true] Player 1 attacks first instead of a random player
  * @param {boolean} [options.nameWhenDestroyed=false] The house rule: a hit's ship is named once it is destroyed
+ * @param {string} [options.extraShot='off'] The house rule: a hit gives another shot ('one' or 'until-miss')
  * @param {Array<string>} [options.names] The names filled in for the humans, instead of random ones ([] for those)
  * @returns {{doc: Object, players: Array}}
  */
-export const startGame = ({ humans = 0, robots = 0, firstGoesFirst = true, placing = false, hints = 'optional', nameWhenDestroyed = false, names = ['Player 1', 'Player 2', 'Player 3', 'Player 4'] } = {}) => {
+export const startGame = ({ humans = 0, robots = 0, firstGoesFirst = true, placing = false, hints = 'optional', nameWhenDestroyed = false, extraShot = 'off', names = ['Player 1', 'Player 2', 'Player 3', 'Player 4'] } = {}) => {
   const doc = startMenu(treeloom.documentDomItem({
     beginRound,
     attackListener,
@@ -54,6 +55,7 @@ export const startGame = ({ humans = 0, robots = 0, firstGoesFirst = true, placi
   treeloom.getChildrenByName('first-go-first', form)[0].element.checked = firstGoesFirst
   treeloom.getChildrenByName('hint-setting', form)[0].element.value = hints
   treeloom.getChildrenByName('name-when-destroyed', form)[0].element.checked = nameWhenDestroyed
+  treeloom.getChildrenByName('extra-shot', form)[0].element.value = extraShot
   treeloom.getChildrenFromAttribute('type', 'submit', form)[0].element.click()
   if (!placing) {
     randomlyPlaceAllHumans()

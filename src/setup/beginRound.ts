@@ -1,8 +1,8 @@
 import treeloom from 'treeloom'
 import { startNewGame } from './startNewGame'
-import { getGameMode, setGameSettings, setNameWhenDestroyed } from './gameOptions'
+import { getGameMode, NO_HOUSE_RULES, setGameSettings, setHouseRules } from './gameOptions'
 import { presetForMode } from './gamePresets'
-import type { HintSetting } from './gameOptions'
+import type { ExtraShotSetting, HintSetting } from './gameOptions'
 import type { DomItem } from 'treeloom/dist/domItem/types'
 
 /**
@@ -41,7 +41,12 @@ const beginRound = (e: Event, mainForm: DomItem): boolean => {
   }
   setGameSettings(parent, { humans, robots, firstGoesFirst })
   // Kept on the session, so Play Again and Restart keep it too
-  setNameWhenDestroyed(parent, mode !== 'robots' && (treeloom.getChildrenByName('name-when-destroyed', mainForm)[0].element as HTMLInputElement).checked)
+  setHouseRules(parent, mode === 'robots'
+    ? NO_HOUSE_RULES
+    : {
+        nameWhenDestroyed: (treeloom.getChildrenByName('name-when-destroyed', mainForm)[0].element as HTMLInputElement).checked,
+        extraShot: (treeloom.getChildrenByName('extra-shot', mainForm)[0].element as HTMLSelectElement).value as ExtraShotSetting
+      })
   startNewGame(parent, humans, robots, firstGoesFirst, hints)
   return false
 }

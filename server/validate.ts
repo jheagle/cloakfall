@@ -1,5 +1,5 @@
 import type { ForwardedEvent } from 'treeloom/dist/events/types'
-import type { HintSetting } from '../src/setup/gameOptions'
+import type { ExtraShotSetting, HintSetting } from '../src/setup/gameOptions'
 
 /**
  * Checks for what clients send the lobby. Every socket event's payload comes straight off the network, so it can be
@@ -61,6 +61,15 @@ export const cleanName = (value: unknown, max: number, missing: string, tooLong:
  * @param value
  */
 export const isHintSetting = (value: unknown): value is HintSetting => HINT_SETTINGS.includes(value as HintSetting)
+
+/** The choices for the house rule "A hit gives another shot". */
+export const EXTRA_SHOT_SETTINGS: readonly ExtraShotSetting[] = ['off', 'one', 'until-miss']
+
+/**
+ * Whether a value is one of them.
+ * @param value
+ */
+export const isExtraShotSetting = (value: unknown): value is ExtraShotSetting => EXTRA_SHOT_SETTINGS.includes(value as ExtraShotSetting)
 
 /**
  * A game action rebuilt from only the fields the server uses, or null if it isn't one. targetState keeps only what

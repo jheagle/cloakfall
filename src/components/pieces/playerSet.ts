@@ -13,6 +13,7 @@ const playerSet = (board: Board | Record<string, never> = {}, name: string = '')
   colour: '',
   status: 100,
   turnCnt: 0,
+  extraShots: 0,
   attacker: false,
   showHint: false,
   scansUsed: 0,
