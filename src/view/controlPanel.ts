@@ -14,8 +14,17 @@
 interface MirroredControl {
   /** Inside <main>. */
   selector: string
-  label: string
+  /** Some say more about the control's state, like how many scans are left. */
+  label: string | ((source: HTMLInputElement) => string)
 }
+
+const labelOf = (control: MirroredControl, source: HTMLInputElement): string =>
+  typeof control.label === 'string' ? control.label : control.label(source)
+
+/** The sensor scan's switch: when scans are limited (attack/scans.ts), how many are left. */
+const scanLabel = (source: HTMLInputElement): string => source.dataset.scansLeft
+  ? `Sensor scan for one turn (heat map): ${source.dataset.scansLeft} left`
+  : 'Sensor scan on my turn (heat map)'
 
 /**
  * The controls the panel offers, in order: only those the current game actually has are shown. The sensor scan is in
@@ -23,7 +32,7 @@ interface MirroredControl {
  * (showShipsControl.ts).
  */
 export const MIRRORED_CONTROLS: MirroredControl[] = [
-  { selector: ':scope > .boards > .role-own .player-controls input[type=checkbox]', label: 'Sensor scan on my turn (heat map)' },
+  { selector: ':scope > .boards > .role-own .player-controls input[type=checkbox]', label: scanLabel },
   { selector: ':scope > .ships-control input.all-ships', label: 'Show all ships' }
 ]
 
@@ -163,11 +172,11 @@ export const createControlPanel = (main: HTMLElement, onHelp?: () => void): Cont
     const found = MIRRORED_CONTROLS
       .map(control => ({ control, source: main.querySelector<HTMLInputElement>(control.selector) }))
       .filter((entry): entry is { control: MirroredControl, source: HTMLInputElement } => entry.source !== null)
-    const key = found.map(entry => entry.control.label).join('|')
+    const key = found.map(entry => entry.control.selector).join('|')
     if (key !== built) {
       built = key
       list.replaceChildren(...(found.length
-        ? found.map(({ control }) => {
+        ? found.map(({ control, source }) => {
           const row = doc.createElement('label')
           row.className = 'player-bar-control'
           const box = doc.createElement('input')
@@ -182,14 +191,22 @@ export const createControlPanel = (main: HTMLElement, onHelp?: () => void): Cont
             source.dispatchEvent(new Event('change', { bubbles: true }))
           })
           const text = doc.createElement('span')
-          text.textContent = control.label
+          text.textContent = labelOf(control, source)
           row.append(box, text)
           return row
         })
         : [Object.assign(doc.createElement('p'), { className: 'player-bar-none', textContent: 'Nothing to set in this game.' })]))
     }
-    found.forEach(({ source }, i) => {
+    found.forEach(({ control, source }, i) => {
       const box = list.children[i]?.querySelector('input')
+      const text = list.children[i]?.querySelector('span')
+      // Changed in place, so the switch keeps the focus when its own click changes the words
+      if (text && text.textContent !== labelOf(control, source)) {
+        text.textContent = labelOf(control, source)
+      }
+      if (box && box.disabled !== source.disabled) {
+        box.disabled = source.disabled
+      }
       if (box && box.checked !== source.checked) {
         box.checked = source.checked
       }

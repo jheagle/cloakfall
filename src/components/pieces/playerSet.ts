@@ -15,6 +15,8 @@ const playerSet = (board: Board | Record<string, never> = {}, name: string = '')
   turnCnt: 0,
   attacker: false,
   showHint: false,
+  scansUsed: 0,
+  scanning: false,
   showShips: false,
   attacks: { hit: 0, miss: 0, sunk: 0 },
   board,

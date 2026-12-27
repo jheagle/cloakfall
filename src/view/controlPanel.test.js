@@ -79,6 +79,22 @@ describe('createControlPanel', () => {
     expect(switches(menu)[0].querySelector('input').checked).toBe(true)
   })
 
+  test('limited scans: the switch says how many are left, keeps its place as that changes, and is off limits at none', () => {
+    const main = mainWith({ hint: true })
+    const source = main.querySelector('.role-own input')
+    source.dataset.scansLeft = '2'
+    const menu = createControlPanel(main)
+    menu.setOpen(true)
+    const row = switches(menu)[0]
+    expect(row.textContent).toBe('Sensor scan for one turn (heat map): 2 left')
+    source.dataset.scansLeft = '0'
+    source.disabled = true
+    menu.sync()
+    expect(switches(menu)[0]).toBe(row)
+    expect(row.textContent).toBe('Sensor scan for one turn (heat map): 0 left')
+    expect(row.querySelector('input').disabled).toBe(true)
+  })
+
   describe('the "Game" section', () => {
     const quit = { id: 'quit', label: 'Quit to main menu', confirm: 'Quit this game?', confirmLabel: 'Quit' }
     const answering = (main, actions) => main.addEventListener(GAME_ACTIONS_QUERY, event => event.detail.actions.push(...actions))

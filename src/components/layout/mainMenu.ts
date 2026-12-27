@@ -6,6 +6,16 @@ import type { DomItem } from 'treeloom/dist/domItem/types'
 
 const listener = (listenerFunc: string) => [{ listenerFunc, listenerArgs: {}, listenerOptions: false }]
 
+/** The sensor-scan choices, the same for a local game and an online one (HintSetting, setup/gameOptions.ts). */
+const hintOptions = () => [
+  { nodeName: 'option', attributes: { value: 'off', innerHTML: 'Off' } },
+  { nodeName: 'option', attributes: { value: 'optional', selected: true, innerHTML: 'Optional (each player chooses)' } },
+  { nodeName: 'option', attributes: { value: 'limit-5', innerHTML: '5 scans each' } },
+  { nodeName: 'option', attributes: { value: 'limit-3', innerHTML: '3 scans each' } },
+  { nodeName: 'option', attributes: { value: 'limit-1', innerHTML: '1 scan each' } },
+  { nodeName: 'option', attributes: { value: 'on', innerHTML: 'On for everyone' } }
+]
+
 /**
  * The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
  * game: how many humans and robots, the hint setting, and who goes first. Multiplayer asks where to play before that.
@@ -141,11 +151,7 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                     {
                       nodeName: 'select',
                       attributes: { id: 'waiting-room-hints', name: 'waiting-room-hints' },
-                      children: [
-                        { nodeName: 'option', attributes: { value: 'off', innerHTML: 'Off' } },
-                        { nodeName: 'option', attributes: { value: 'optional', selected: true, innerHTML: 'Optional (each player chooses)' } },
-                        { nodeName: 'option', attributes: { value: 'on', innerHTML: 'On for everyone' } }
-                      ]
+                      children: hintOptions()
                     }
                   ]
                 },
@@ -221,11 +227,7 @@ const mainMenu = (): DomItem => treeloom.createDomItem({
                 {
                   nodeName: 'select',
                   attributes: { id: 'hint-setting', name: 'hint-setting' },
-                  children: [
-                    { nodeName: 'option', attributes: { value: 'off', innerHTML: 'Off' } },
-                    { nodeName: 'option', attributes: { value: 'optional', selected: true, innerHTML: 'Optional (each player chooses)' } },
-                    { nodeName: 'option', attributes: { value: 'on', innerHTML: 'On for everyone' } }
-                  ]
+                  children: hintOptions()
                 }
               ]
             },

@@ -600,14 +600,14 @@ describe('the lobby server', () => {
   })
 
   describe('playing a started game', () => {
-    const setUpStartedGame = async () => {
+    const setUpStartedGame = async (hints: string = 'optional') => {
       const host = connect()
       const { roomCode } = await emit<RoomState>(host, 'createRoom', { name: 'Alice', roomName: 'Test Lobby' })
       const joiner = connect()
       await emit<RoomState>(joiner, 'joinRoom', { roomCode, name: 'Bob' })
       const hostUpdate = new Promise<any>(resolve => host.once('gameUpdate', resolve))
       const joinerUpdate = new Promise<any>(resolve => joiner.once('gameUpdate', resolve))
-      await emit(host, 'startGame', { hints: 'optional' })
+      await emit(host, 'startGame', { hints })
       // While placing, each one's own push includes only their own player (applyPlacingView) - indexed here
       // by player, not socket, so a caller needing Bob's own ids can read them from his own view instead of
       // the host's, which never has him in it at all during this stage.
@@ -714,8 +714,8 @@ describe('the lobby server', () => {
      * and the turn's own follow-up updates have settled. Returns the sockets by role, the view at that point and
      * helpers to find ids in it.
      */
-    const reachFirstTurn = async () => {
-      const { host, joiner, initialView, initialViews } = await setUpStartedGame()
+    const reachFirstTurn = async ({ hints = 'optional' } = {}) => {
+      const { host, joiner, initialView, initialViews } = await setUpStartedGame(hints)
       // Each socket's own latest view: a player's own controls are only in their own push (redactGameState.ts)
       const latest = new Map<ClientSocket, any>()
       host.on('gameUpdate', view => latest.set(host, view))
@@ -807,6 +807,34 @@ describe('the lobby server', () => {
       expect(hintCheckbox(view, boardsIndex, ownIndex).attributes.checked).toBe(true)
       expect(view.children[boardsIndex].children[ownIndex].showHint).toBe(true)
       expect(host.connected).toBe(true)
+    })
+
+    test('limited scans (CLOA-10): each one lasts a turn, and a page cannot send its way past the limit', async () => {
+      const { boardsIndex, attackerIndex, victimIndex, attackerSocket, nonAttackerSocket, latestView, tileId } = await reachFirstTurn({ hints: 'limit-1' })
+      const own = (): any => hintCheckbox(latestView(attackerSocket), boardsIndex, attackerIndex)
+      const scan = async (): Promise<void> => {
+        const update = new Promise<any>(resolve => attackerSocket.once('gameUpdate', resolve))
+        attackerSocket.emit('gameAction', { itemId: own().id, eventType: 'change', listenerFunc: 'hintListener', data: [], targetState: { checked: true } })
+        await update
+      }
+      expect(own().attributes['data-scans-left']).toBe('1')
+      await scan()
+      expect([own().attributes.checked, own().attributes['data-scans-left']]).toEqual([true, '0'])
+      expect(hintCheckbox(latestView(nonAttackerSocket), boardsIndex, attackerIndex)).toBeUndefined()
+      const turnPassed = new Promise<void>(resolve => {
+        const check = (view: any): void => {
+          const player = view.children[boardsIndex].children[attackerIndex]
+          if (!player.attacker && hintCheckbox(view, boardsIndex, attackerIndex).attributes.disabled) {
+            attackerSocket.off('gameUpdate', check)
+            resolve()
+          }
+        }
+        attackerSocket.on('gameUpdate', check)
+      })
+      attackerSocket.emit('gameAction', { itemId: tileId(victimIndex, 0, 0), eventType: 'click', listenerFunc: 'attackListener', data: [], targetState: {} })
+      await turnPassed
+      await scan()
+      expect([own().attributes.checked, own().attributes['data-scans-left']]).toEqual([false, '0'])
     })
 
     describe('the host\'s game menu mid-game (hostGameAction)', () => {
