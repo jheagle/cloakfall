@@ -19,6 +19,7 @@ describe('the robot\'s targeting', () => {
     players.forEach(player => { player.attacker = false })
     const robot = players.find(player => player.isRobot)
     robot.attacker = true
+    robot.robotStyle = 'hunter'
     getAttackLock(robot).isLocked = false
     return { players, robot }
   }

@@ -3,7 +3,7 @@ import type { VictimRule } from './victimRules'
 import type { Player } from '../types'
 
 /**
- * Choose which player to attack, using the rule for the game style (elimination for now).
+ * Choose which player to attack, using the rule of the robot's style (elimination without one).
  * @param players
  * @param rule
  */

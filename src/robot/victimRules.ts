@@ -3,7 +3,7 @@ import { bestHitChance } from './densityTargets'
 import type { Player } from '../types'
 
 /**
- * A rule for choosing which player the robot attacks. The game uses eliminationRule; other game styles can pass another.
+ * A rule for choosing which player the robot attacks. Each robot style has its own (victimRuleFor.ts).
  */
 export type VictimRule = (players: Player[]) => Player
 
@@ -40,10 +40,22 @@ const pickOne = (players: Player[]): Player => players[siFunciona.randomInteger(
 
 /**
  * Elimination first: attack the player with the fewest hits still needed to sink everything they have left, so the
- * robot knocks them out soonest. Ties are picked at random. This is the rule the game uses.
+ * robot knocks them out soonest. Ties are picked at random.
  * @param players
  */
 export const eliminationRule: VictimRule = players => pickOne(best(afloat(players), remainingHitPoints))
+
+/**
+ * The leader first: attack the player with the most hits still needed, so nobody gets away with letting the others fight.
+ * @param players
+ */
+export const leaderRule: VictimRule = players => pickOne(best(afloat(players), remainingHitPoints, true))
+
+/**
+ * Anyone who is still in the game.
+ * @param players
+ */
+export const anyoneRule: VictimRule = players => pickOne(afloat(players))
 
 /**
  * Hit chance first: attack the player whose best cell has the highest chance of holding a ship part. Not used by the game
