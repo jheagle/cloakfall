@@ -23,6 +23,12 @@ describe('turnText', () => {
     expect(turnText([player('Robot 1'), player('Robot 2', { turn: 'attacker' })])).toBe('Robot 2 is firing')
   })
 
+  test('another shot in the same turn, after a hit', () => {
+    const ann = { turn: 'attacker', extraShots: 1 }
+    expect(turnText([player('Ann', { own: true, ...ann }), player('Bob', { target: true }), player('Cat', { target: true })])).toBe('Hit! Shoot again, Ann')
+    expect(turnText([player('Ann', ann), player('Bob', { own: true })])).toBe('Ann hit and fires again')
+  })
+
   test('between turns (nobody firing): nothing new to say', () => {
     expect(turnText([player('Ann', { own: true }), player('Bob')])).toBeNull()
   })

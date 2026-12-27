@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { cleanGameAction, cleanName, isHintSetting, isRecord } from './validate'
+import { cleanGameAction, cleanName, isExtraShotSetting, isHintSetting, isRecord } from './validate'
 
 describe('isRecord', () => {
   test('only plain objects', () => {
@@ -36,6 +36,13 @@ describe('cleanName', () => {
     expect(clean('a'.repeat(10))).toEqual({ name: 'a'.repeat(10) })
     expect(clean('a'.repeat(11))).toEqual({ error: 'too long' })
     expect(clean(`  ${'a'.repeat(10)}  `)).toEqual({ name: 'a'.repeat(10) })
+  })
+})
+
+describe('isExtraShotSetting', () => {
+  test('only the three choices', () => {
+    expect(['off', 'one', 'until-miss'].every(isExtraShotSetting)).toBe(true)
+    expect(['ON', '', null, 1, true, '__proto__'].some(isExtraShotSetting)).toBe(false)
   })
 })
 

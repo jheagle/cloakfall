@@ -19,6 +19,8 @@ declare module 'treeloom/dist/domItem/types' {
       colour: string
       status: number
       turnCnt: number
+      /** Extra shots taken this turn, for hits (attack/extraShot.ts). */
+      extraShots: number
       attacker: boolean
       /** The human has switched on the heat-map hint for their own turn. */
       showHint: boolean

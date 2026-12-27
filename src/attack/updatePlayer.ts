@@ -24,6 +24,46 @@ import type { Player } from '../types'
 const ATTACKER_LOCK_MS = 100
 
 /**
+ * Count a shot in the shooter's stats.
+ * @param player
+ * @param hitShip
+ * @param sunkShip
+ */
+export const countShot = (player: Player, hitShip: boolean = false, sunkShip: number = 0): void => {
+  if (hitShip) {
+    ++player.attacks.hit
+  } else {
+    ++player.attacks.miss
+  }
+  if (sunkShip) {
+    ++player.attacks.sunk
+  }
+}
+
+/**
+ * Local-only role recompute (never remote, which always sets onAttackerChanged above - that's what tells
+ * hot-seat's own 'multi' apart from a remote room's identical GameMode). Hot-seat: the physical "whoever's
+ * turn it is" is this mode's own "own" viewer, re-marked every turn so the role-based layout (see
+ * localPlayerView.ts) follows whoever is currently holding the screen, human or robot. Solo: "own" is
+ * always the one human, but target/summary still needs recomputing every turn - robots attack each other
+ * too, not just the human, so a robot's own role genuinely changes depending on whose turn it actually is.
+ * Robots-only needs no recompute at all - see startNewGame.ts's own one-time setup, never "own" either way.
+ * @param player whose turn it is
+ */
+export const applyTurnView = (player: Player): void => {
+  const root = treeloom.getTopParentItem(player as unknown as DomItem) as DomItemRoot
+  const mode = getGameMode(root)
+  if (mode === 'multi' || mode === 'solo') {
+    const players = treeloom.getParentsByClass('boards', player as unknown as DomItem)[0].children as Player[]
+    if (mode === 'solo') {
+      applyLocalPlayerView(players, players.find(p => !p.isRobot) ?? null)
+    } else if (!getSession(root).onAttackerChanged) {
+      applyLocalPlayerView(players, player)
+    }
+  }
+}
+
+/**
  * Track player stats such as attacks and turns
  * @param player
  * @param hitShip
@@ -31,20 +71,8 @@ const ATTACKER_LOCK_MS = 100
  */
 const updatePlayer = (player: Player, hitShip?: boolean, sunkShip: number = 0): Player => {
   if (player.attacker) {
-    if (hitShip) {
-      ++player.attacks.hit
-    } else {
-      ++player.attacks.miss
-    }
-    if (sunkShip) {
-      ++player.attacks.sunk
-    }
+    countShot(player, hitShip, sunkShip)
   }
-  // If we add house rules options, enable replay on successful hit here
-  // if (hitShip) {
-  //   queueTimeout(() => updatePlayerStats(player, player.attacker ? 'ATTACKER' : `${Math.round(player.status * 100) / 100}%`), 0)
-  //   return player
-  // }
   player.attacker = !player.attacker
   // Local games with the turn timer on: start or stop the clock for this player's turn (localTurnTimer.ts)
   syncLocalTurnTimer(player)
@@ -73,22 +101,8 @@ const updatePlayer = (player: Player, hitShip?: boolean, sunkShip: number = 0): 
       // late relative to the real wall-clock deadline a remote client is shown.
       getSession(player as unknown as DomItem).onAttackerChanged?.(player, root)
     }
-    // Local-only role recompute (never remote, which always sets onAttackerChanged above - that's what tells
-    // hot-seat's own 'multi' apart from a remote room's identical GameMode). Hot-seat: the physical "whoever's
-    // turn it is" is this mode's own "own" viewer, re-marked every turn so the role-based layout (see
-    // localPlayerView.ts) follows whoever is currently holding the screen, human or robot. Solo: "own" is
-    // always the one human, but target/summary still needs recomputing every turn - robots attack each other
-    // too, not just the human, so a robot's own role genuinely changes depending on whose turn it actually is.
-    // Robots-only needs no recompute at all - see startNewGame.ts's own one-time setup, never "own" either way.
-    const mode = getGameMode(root)
-    if (mode === 'multi' || mode === 'solo') {
-      const players = treeloom.getParentsByClass('boards', player as unknown as DomItem)[0].children as Player[]
-      if (mode === 'solo') {
-        applyLocalPlayerView(players, players.find(p => !p.isRobot) ?? null)
-      } else if (!getSession(root).onAttackerChanged) {
-        applyLocalPlayerView(players, player)
-      }
-    }
+    applyTurnView(player)
+    player.extraShots = 0
     ++player.turnCnt
   } else {
     queueTimeout(player, () => { attackLock.isLocked = false }, 0)

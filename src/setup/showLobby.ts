@@ -2,7 +2,7 @@ import treeloom from 'treeloom'
 import siFunciona from 'si-funciona'
 import { setGameMode } from './gameOptions'
 import type { GamePreset } from './gamePresets'
-import type { HintSetting } from './gameOptions'
+import type { ExtraShotSetting, HintSetting } from './gameOptions'
 import type { DomItem } from 'treeloom/dist/domItem/types'
 
 /**
@@ -41,6 +41,7 @@ export interface LobbyValues {
   firstGoesFirst?: boolean
   hints?: HintSetting
   nameWhenDestroyed?: boolean
+  extraShot?: ExtraShotSetting
 }
 
 /**
@@ -63,11 +64,12 @@ export const showLobby = (menu: DomItem, preset: GamePreset, values: LobbyValues
   ;(treeloom.getChildrenByName('first-go-first', form)[0].element as HTMLInputElement).checked = values.firstGoesFirst ?? true
   ;(treeloom.getChildrenByName('hint-setting', form)[0].element as HTMLSelectElement).value = values.hints ?? 'optional'
   ;(treeloom.getChildrenByName('name-when-destroyed', form)[0].element as HTMLInputElement).checked = values.nameWhenDestroyed ?? false
+  ;(treeloom.getChildrenByName('extra-shot', form)[0].element as HTMLSelectElement).value = values.extraShot ?? 'off'
   update(treeloom.getChildrenByClass('human-group', form)[0], { style: { display: preset.humansShown ? '' : 'none' } })
   update(treeloom.getChildrenByClass('lobby-title', form)[0], { innerHTML: preset.title })
   update(treeloom.getChildrenByClass('first-group', form)[0], { style: { display: preset.firstShown ? '' : 'none' } })
   update(treeloom.getChildrenByClass('hints-group', form)[0], { style: { display: preset.fixedHints === null ? '' : 'none' } })
   // House rules are for people playing, not for watching robots
-  update(treeloom.getChildrenByClass('rules-group', form)[0], { style: { display: preset.mode === 'robots' ? 'none' : '' } })
+  treeloom.getChildrenByClass('rules-group', form).forEach((group: DomItem) => update(group, { style: { display: preset.mode === 'robots' ? 'none' : '' } }))
   showScreen(menu, 'main-menu-form')
 }

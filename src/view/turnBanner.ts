@@ -20,13 +20,16 @@ export const TURN_DEADLINE_EVENT = 'cloakfall:turn-deadline'
  * What the banner says for a turn: the viewer's own ("Your turn, Ann": in local multiplayer the player holding the
  * device; "Your turn, Ann: choose a target" with two or more boards to fire at), someone else's while the viewer
  * waits, or, with no viewer at all (robots only), who is firing. Null between turns (nobody firing), when the banner
- * keeps what it said.
+ * keeps what it said. When a hit gave the attacker another shot (attack/extraShot.ts), it says so.
  * @param players
  */
 export const turnText = (players: BarPlayer[]): string | null => {
   const attacker = players.find(player => player.turn === 'attacker')
   if (!attacker) {
     return null
+  }
+  if (attacker.extraShots) {
+    return attacker.own ? `Hit! Shoot again, ${attacker.name}` : `${attacker.name} hit and fires again`
   }
   if (attacker.own) {
     // Several boards to fire at: say there is a choice, or everyone fires at the first one shown (CLOA-24)
@@ -103,8 +106,8 @@ export const createTurnBanner = (doc: Document): TurnBanner => {
       text.textContent = words
     }
     element.style.setProperty('--player-colour', attacker?.colour ?? '')
-    // A new turn slides in afresh (the animation restarts when the class is put back on)
-    const key = attacker ? `${attacker.id}:${String(attacker.own)}` : attackerKey
+    // A new turn, or another shot in it, slides in afresh (the animation restarts when the class is put back on)
+    const key = attacker ? `${attacker.id}:${String(attacker.own)}:${attacker.extraShots ?? 0}` : attackerKey
     if (attacker && key !== attackerKey) {
       attackerKey = key
       element.classList.remove('is-new')

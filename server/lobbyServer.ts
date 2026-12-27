@@ -5,7 +5,7 @@ import treeloom from 'treeloom'
 import { Server, Socket } from 'socket.io'
 import { startRoomGame, watchRoomGame } from './gameplay'
 import { forTransport } from './transport'
-import { cleanGameAction, cleanName, isHintSetting, isRecord, MAX_LOBBY_NAME, MAX_PLAYER_NAME } from './validate'
+import { cleanGameAction, cleanName, isExtraShotSetting, isHintSetting, isRecord, MAX_LOBBY_NAME, MAX_PLAYER_NAME } from './validate'
 import { clientAddress, createFailureCounter, createRateLimiter, DEFAULT_LIMITS, settingsFromEnv } from './limits'
 import { version } from '../src/version'
 import { isHostOnlyStage, isRemoteSessionActive, remotePlacementStage } from '../src/setup/remotePlacement'
@@ -13,7 +13,8 @@ import { PLAYER_CONTROLS_CLASS } from '../src/components/pieces/playerStats'
 import type { IncomingMessage, Server as HttpServer, ServerResponse } from 'http'
 import type { DomItem } from 'treeloom/dist/domItem/types'
 import type { ForwardedEvent } from 'treeloom/dist/events/types'
-import type { HintSetting } from '../src/setup/gameOptions'
+import { NO_HOUSE_RULES } from '../src/setup/gameOptions'
+import type { HintSetting, HouseRules } from '../src/setup/gameOptions'
 import type { RoomGame } from './gameplay'
 import type { LobbyLimits } from './limits'
 import { createUsageLog, minutesSince } from './usage'
@@ -82,7 +83,7 @@ interface Room {
   game?: RoomGame
   broadcastGame?: () => void
   /** What the host last started a game with, so a restart (hostGameAction) can start the same again. */
-  lastStart?: { hints: HintSetting, robots: number, nameWhenDestroyed: boolean }
+  lastStart?: { hints: HintSetting, robots: number, rules: HouseRules }
   /** When anyone in the room last sent anything, or its game last pushed an update (Date.now()). */
   lastActivity: number
   /** For the usage log (usage.ts): when the room opened, how many games it started, and the current game's start,
@@ -303,20 +304,20 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
    * @param room
    * @param hints
    * @param robots
-   * @param nameWhenDestroyed
+   * @param rules
    * @param restart
    */
-  const beginGame = (room: Room, hints: HintSetting, robots: number, nameWhenDestroyed: boolean, restart: boolean = false): void => {
-    room.lastStart = { hints, robots, nameWhenDestroyed }
+  const beginGame = (room: Room, hints: HintSetting, robots: number, rules: HouseRules, restart: boolean = false): void => {
+    room.lastStart = { hints, robots, rules }
     room.gameStartedAt = Date.now()
     room.gameRobots = robots
     room.gameLogged = false
     room.gamesPlayed += 1
-    usage.record('game-started', { humans: room.players.size, robots, hints, nameWhenDestroyed, restart })
+    usage.record('game-started', { humans: room.players.size, robots, hints, ...rules, restart })
     // room.broadcastGame does not exist yet at this exact line - startRoomGame's own placement timer will not
     // fire for a good two minutes, long after the next line assigns it, so the closure below still reads
     // the real function by the time it's ever actually called.
-    const game = startRoomGame([...room.players.entries()], hints, () => room.broadcastGame?.(), robots, nameWhenDestroyed)
+    const game = startRoomGame([...room.players.entries()], hints, () => room.broadcastGame?.(), robots, rules)
     room.game = game
     room.broadcastGame = watchRoomGame(game, (seatId, redactedBody) => {
       if (room.game !== game) {
@@ -615,7 +616,7 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
       ack({ ok: true })
     })
 
-    on(socket, 'startGame', ({ hints, robots = 0, nameWhenDestroyed = false }, ack) => {
+    on(socket, 'startGame', ({ hints, robots = 0, nameWhenDestroyed = false, extraShot = 'off' }, ack) => {
       if (!isHintSetting(hints)) {
         ack({ error: 'Unknown hint setting' })
         return
@@ -626,6 +627,10 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
       }
       if (typeof nameWhenDestroyed !== 'boolean') {
         ack({ error: 'Naming ships only when destroyed must be on or off' })
+        return
+      }
+      if (!isExtraShotSetting(extraShot)) {
+        ack({ error: 'Unknown setting for another shot after a hit' })
         return
       }
       const room = currentRoom ? rooms.get(currentRoom) : undefined
@@ -651,7 +656,7 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
         ack({ error: `Robots can only fill the ${MAX_PLAYERS - room.players.size} remaining seat(s)` })
         return
       }
-      beginGame(room, hints, robots as number, nameWhenDestroyed)
+      beginGame(room, hints, robots as number, { nameWhenDestroyed, extraShot })
       ack({ started: true })
     })
 
@@ -687,9 +692,9 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
       room.broadcastGame = undefined
       io.to(currentRoom).emit('backToLobby', roomState(rooms, currentRoom))
       if (action === 'restart') {
-        const last = room.lastStart ?? { hints: 'optional' as HintSetting, robots: 0, nameWhenDestroyed: false }
+        const last = room.lastStart ?? { hints: 'optional' as HintSetting, robots: 0, rules: NO_HOUSE_RULES }
         // Robots fill the seats the humans don't; fewer seats if someone joined since (never past MAX_PLAYERS)
-        beginGame(room, last.hints, Math.min(last.robots, MAX_PLAYERS - room.players.size), last.nameWhenDestroyed, true)
+        beginGame(room, last.hints, Math.min(last.robots, MAX_PLAYERS - room.players.size), last.rules, true)
       }
       ack({ ok: true })
     })

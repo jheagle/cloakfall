@@ -1,6 +1,6 @@
 import treeloom from 'treeloom'
 import startMenu from './startMenu'
-import { getGameMode, getGameSettings, getHintSetting, getNameWhenDestroyed } from './gameOptions'
+import { getExtraShot, getGameMode, getGameSettings, getHintSetting, getNameWhenDestroyed } from './gameOptions'
 import { presetForMode } from './gamePresets'
 import { showLobby } from './showLobby'
 import type { DomItemRoot } from 'treeloom/dist/domItem/types'
@@ -15,7 +15,7 @@ import type { DomItem } from 'treeloom/dist/domItem/types'
 const returnToLobby = (e: Event, button: DomItem): DomItemRoot => {
   const root = startMenu(treeloom.getTopParentItem(button))
   const menu = treeloom.getChildrenByClass('main-menu', root.body)[0]
-  showLobby(menu, presetForMode(getGameMode(root)), { ...getGameSettings(root), hints: getHintSetting(root), nameWhenDestroyed: getNameWhenDestroyed(root) })
+  showLobby(menu, presetForMode(getGameMode(root)), { ...getGameSettings(root), hints: getHintSetting(root), nameWhenDestroyed: getNameWhenDestroyed(root), extraShot: getExtraShot(root) })
   return root
 }
 

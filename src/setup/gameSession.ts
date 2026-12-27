@@ -1,7 +1,7 @@
 import treeloom from 'treeloom'
 import siFunciona from 'si-funciona'
 import type { DomItem, DomItemRoot } from 'treeloom/dist/domItem/types'
-import type { GameMode, GameSettings, HintSetting } from './gameOptions'
+import type { ExtraShotSetting, GameMode, GameSettings, HintSetting } from './gameOptions'
 import type { PlacementSession } from './placement'
 import type { Player } from '../types'
 
@@ -14,6 +14,8 @@ export interface GameSession {
   hints: HintSetting
   /** The house rule "Name ships only when destroyed" (gameOptions.ts's getNameWhenDestroyed). */
   nameWhenDestroyed: boolean
+  /** The house rule "A hit gives another shot" (attack/extraShot.ts). */
+  extraShot: ExtraShotSetting
   mode: GameMode
   settings: GameSettings
   attackLock: { isLocked: boolean }
@@ -45,6 +47,7 @@ const sessions = new WeakMap<DomItemRoot, GameSession>()
 const defaultSession = (): GameSession => ({
   hints: 'optional',
   nameWhenDestroyed: false,
+  extraShot: 'off',
   mode: 'robots',
   settings: { humans: 0, robots: 2, firstGoesFirst: true },
   attackLock: { isLocked: false },

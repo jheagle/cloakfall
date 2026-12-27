@@ -249,6 +249,9 @@ background, and distinct from one another.</p>
 <dt><a href="#LOCAL_TURN_MS">LOCAL_TURN_MS</a></dt>
 <dd><p>How long a human has for a turn when the local turn timer is on: the same as an online game&#39;s (server/gameplay.ts).</p>
 </dd>
+<dt><a href="#NO_HOUSE_RULES">NO_HOUSE_RULES</a></dt>
+<dd><p>Every house rule off: the game as it is without them.</p>
+</dd>
 <dt><a href="#defaultShipSpecs">defaultShipSpecs</a></dt>
 <dd><p>Create a default fleet using the standard fleet lengths (5, 4, 3, 3, 2).</p>
 </dd>
@@ -408,7 +411,7 @@ and a step queued for a game that has since been stopped is skipped.</p>
 <dd><p>What the banner says for a turn: the viewer&#39;s own (&quot;Your turn, Ann&quot;: in local multiplayer the player holding the
 device; &quot;Your turn, Ann: choose a target&quot; with two or more boards to fire at), someone else&#39;s while the viewer
 waits, or, with no viewer at all (robots only), who is firing. Null between turns (nobody firing), when the banner
-keeps what it said.</p>
+keeps what it said. When a hit gave the attacker another shot (attack/extraShot.ts), it says so.</p>
 </dd>
 <dt><a href="#secondsLeft">secondsLeft()</a></dt>
 <dd><p>Seconds left until a deadline, never below 0.</p>
@@ -1510,6 +1513,9 @@ replaces it, with a dice button for another random name and a × to clear it.</p
 <dt><a href="#hintOptions">hintOptions()</a></dt>
 <dd><p>The sensor-scan choices, the same for a local game and an online one (HintSetting, setup/gameOptions.ts).</p>
 </dd>
+<dt><a href="#extraShotOptions">extraShotOptions()</a></dt>
+<dd><p>The choices for the house rule &quot;A hit gives another shot&quot; (ExtraShotSetting, setup/gameOptions.ts).</p>
+</dd>
 <dt><a href="#mainMenu">mainMenu()</a></dt>
 <dd><p>The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
 game: how many humans and robots, the hint setting, and who goes first. Multiplayer asks where to play before that.</p>
@@ -1582,10 +1588,23 @@ Online rooms run the same game code on the server (their session has onAttackerC
 </dd>
 <dt><a href="#updateScore">updateScore(hitShip, sunkShip, players)</a></dt>
 <dd><p>Update all game stats after each player round: pass the turn (after a short pause in local multiplayer, with the
-attack lock on so nothing else can be fired meanwhile), or end the game.</p>
+attack lock on so nothing else can be fired meanwhile), or end the game. With the house rule for it, a hit gives the
+shooter another shot instead (extraShot.ts).</p>
 </dd>
 <dt><a href="#updatePlayerStats">updatePlayerStats(player, status)</a></dt>
 <dd></dd>
+<dt><a href="#countShot">countShot(player, hitShip, sunkShip)</a></dt>
+<dd><p>Count a shot in the shooter&#39;s stats.</p>
+</dd>
+<dt><a href="#applyTurnView">applyTurnView(player)</a></dt>
+<dd><p>Local-only role recompute (never remote, which always sets onAttackerChanged above - that&#39;s what tells
+hot-seat&#39;s own &#39;multi&#39; apart from a remote room&#39;s identical GameMode). Hot-seat: the physical &quot;whoever&#39;s
+turn it is&quot; is this mode&#39;s own &quot;own&quot; viewer, re-marked every turn so the role-based layout (see
+localPlayerView.ts) follows whoever is currently holding the screen, human or robot. Solo: &quot;own&quot; is
+always the one human, but target/summary still needs recomputing every turn - robots attack each other
+too, not just the human, so a robot&#39;s own role genuinely changes depending on whose turn it actually is.
+Robots-only needs no recompute at all - see startNewGame.ts&#39;s own one-time setup, never &quot;own&quot; either way.</p>
+</dd>
 <dt><a href="#updatePlayer">updatePlayer(player, hitShip, sunkShip)</a></dt>
 <dd><p>Track player stats such as attacks and turns</p>
 </dd>
@@ -1646,6 +1665,14 @@ uses what a player can already see: attacked cells, hit parts and the lengths of
 </dd>
 <dt><a href="#findNextAttacker">findNextAttacker(attacker, players, attackerIndex)</a></dt>
 <dd></dd>
+<dt><a href="#earnsExtraShot">earnsExtraShot(shooter, hitShip)</a></dt>
+<dd><p>Whether a shot gives its shooter another one in the same turn, by the house rule &quot;A hit gives another shot&quot;
+(CLOA-57).</p>
+</dd>
+<dt><a href="#keepTurn">keepTurn(shooter, sunkShip, players)</a></dt>
+<dd><p>Give the shooter another shot instead of passing the turn: everything a turn&#39;s start sets up for the next shot, but
+it&#39;s still the same turn, so it isn&#39;t counted again and a limited sensor scan stays on.</p>
+</dd>
 <dt><a href="#endGame">endGame(winner)</a></dt>
 <dd><p>Final state once a game is won (only one player remains). Local hot-seat&#39;s own finalScore screen (Play Again,
 Change Settings, Main Menu) assumes one physical screen controlling the whole game - a remote room&#39;s own game
@@ -1874,6 +1901,12 @@ The class of each player's name button on the turn-order screen, and how placeme
 
 ## LOCAL\_TURN\_MS
 How long a human has for a turn when the local turn timer is on: the same as an online game's (server/gameplay.ts).
+
+**Kind**: global variable  
+<a name="NO_HOUSE_RULES"></a>
+
+## NO\_HOUSE\_RULES
+Every house rule off: the game as it is without them.
 
 **Kind**: global variable  
 <a name="defaultShipSpecs"></a>
@@ -2209,7 +2242,7 @@ and a step queued for a game that has since been stopped is skipped.
 What the banner says for a turn: the viewer's own ("Your turn, Ann": in local multiplayer the player holding the
 device; "Your turn, Ann: choose a target" with two or more boards to fire at), someone else's while the viewer
 waits, or, with no viewer at all (robots only), who is firing. Null between turns (nobody firing), when the banner
-keeps what it said.
+keeps what it said. When a hit gave the attacker another shot (attack/extraShot.ts), it says so.
 
 **Kind**: global function  
 
@@ -5094,6 +5127,12 @@ replaces it, with a dice button for another random name and a × to clear it.
 The sensor-scan choices, the same for a local game and an online one (HintSetting, setup/gameOptions.ts).
 
 **Kind**: global function  
+<a name="extraShotOptions"></a>
+
+## extraShotOptions()
+The choices for the house rule "A hit gives another shot" (ExtraShotSetting, setup/gameOptions.ts).
+
+**Kind**: global function  
 <a name="mainMenu"></a>
 
 ## mainMenu()
@@ -5330,7 +5369,8 @@ Online rooms run the same game code on the server (their session has onAttackerC
 
 ## updateScore(hitShip, sunkShip, players)
 Update all game stats after each player round: pass the turn (after a short pause in local multiplayer, with the
-attack lock on so nothing else can be fired meanwhile), or end the game.
+attack lock on so nothing else can be fired meanwhile), or end the game. With the house rule for it, a hit gives the
+shooter another shot instead (extraShot.ts).
 
 **Kind**: global function  
 
@@ -5349,6 +5389,36 @@ attack lock on so nothing else can be fired meanwhile), or end the game.
 | --- |
 | player | 
 | status | 
+
+<a name="countShot"></a>
+
+## countShot(player, hitShip, sunkShip)
+Count a shot in the shooter's stats.
+
+**Kind**: global function  
+
+| Param | Default |
+| --- | --- |
+| player |  | 
+| hitShip | <code>false</code> | 
+| sunkShip | <code>0</code> | 
+
+<a name="applyTurnView"></a>
+
+## applyTurnView(player)
+Local-only role recompute (never remote, which always sets onAttackerChanged above - that's what tells
+hot-seat's own 'multi' apart from a remote room's identical GameMode). Hot-seat: the physical "whoever's
+turn it is" is this mode's own "own" viewer, re-marked every turn so the role-based layout (see
+localPlayerView.ts) follows whoever is currently holding the screen, human or robot. Solo: "own" is
+always the one human, but target/summary still needs recomputing every turn - robots attack each other
+too, not just the human, so a robot's own role genuinely changes depending on whose turn it actually is.
+Robots-only needs no recompute at all - see startNewGame.ts's own one-time setup, never "own" either way.
+
+**Kind**: global function  
+
+| Param | Description |
+| --- | --- |
+| player | whose turn it is |
 
 <a name="updatePlayer"></a>
 
@@ -5534,6 +5604,33 @@ Based on the current attacker and list of players, return the next attacker.
 | attacker | 
 | players | 
 | attackerIndex | 
+
+<a name="earnsExtraShot"></a>
+
+## earnsExtraShot(shooter, hitShip)
+Whether a shot gives its shooter another one in the same turn, by the house rule "A hit gives another shot"
+(CLOA-57).
+
+**Kind**: global function  
+
+| Param | Description |
+| --- | --- |
+| shooter |  |
+| hitShip | whether the shot hit |
+
+<a name="keepTurn"></a>
+
+## keepTurn(shooter, sunkShip, players)
+Give the shooter another shot instead of passing the turn: everything a turn's start sets up for the next shot, but
+it's still the same turn, so it isn't counted again and a limited sensor scan stays on.
+
+**Kind**: global function  
+
+| Param | Description |
+| --- | --- |
+| shooter |  |
+| sunkShip |  |
+| players | the players still in the game |
 
 <a name="endGame"></a>
 
