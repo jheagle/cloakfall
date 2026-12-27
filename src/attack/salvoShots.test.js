@@ -2,9 +2,10 @@
  * @jest-environment jsdom
  */
 
-import { click, playToTheEnd, settle, startGame, unhitShipCells, unhitWaterCells, useGameLifecycle } from '../../tests/helpers/game'
+import { click, getPlayers, playToTheEnd, settle, startGame, unhitShipCells, unhitWaterCells, useGameLifecycle } from '../../tests/helpers/game'
 import { LOCAL_TURN_MS, setLocalTurnTimer } from '../setup/localTurnTimer'
 import { ROBOT_NEXT_SHOT_MS, ROBOT_TURN_MS } from '../robot/computerAttack'
+import { startNewGame } from '../setup/startNewGame'
 import { scansLeft } from './scans'
 
 useGameLifecycle()
@@ -94,6 +95,24 @@ describe('Salvo: one shot for each ship you still have (CLOA-54)', () => {
     expect([one.attacker, one.shotsLeft, shotsAt(two)]).toEqual([true, 4, 1])
     await settle(LOCAL_TURN_MS - 3000)
     expect(one.shotsLeft).toBe(4)
+  })
+
+  test('with the even start, only the first turn of the game has three shots', async () => {
+    const { players: [one, two] } = await start({ extraShot: 'salvo-even' })
+    expect(one.shotsLeft).toBe(3)
+    await miss(two, 3)
+    expect([two.attacker, two.shotsLeft]).toEqual([true, 5])
+    await miss(one, 5)
+    expect([one.attacker, one.shotsLeft]).toEqual([true, 5])
+  })
+
+  test('the even start is there again in the next game', async () => {
+    const { doc, players: [one, two] } = await start({ extraShot: 'salvo-even' })
+    await miss(two, 3)
+    await miss(one, 1)
+    startNewGame(doc, 0, 2, true, 'off')
+    await settle(500)
+    expect(getPlayers(doc)[0].shotsLeft).toBe(3)
   })
 
   test('a robot fires its shots one after another, sooner than its first', async () => {

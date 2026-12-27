@@ -63,7 +63,7 @@ export const cleanName = (value: unknown, max: number, missing: string, tooLong:
 export const isHintSetting = (value: unknown): value is HintSetting => HINT_SETTINGS.includes(value as HintSetting)
 
 /** The choices for the house rule "Shots each turn". */
-export const EXTRA_SHOT_SETTINGS: readonly ExtraShotSetting[] = ['off', 'one', 'until-miss', 'salvo']
+export const EXTRA_SHOT_SETTINGS: readonly ExtraShotSetting[] = ['off', 'one', 'until-miss', 'salvo', 'salvo-even']
 
 /**
  * Whether a value is one of them.

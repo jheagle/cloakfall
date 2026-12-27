@@ -39,9 +39,9 @@ export const setNameWhenDestroyed = (item: DomItem, nameWhenDestroyed: boolean):
 
 /**
  * The house rule "Shots each turn": one, one more after a hit, more until a miss (CLOA-57), or in Salvo one for each ship
- * the player still has (CLOA-54). One setting, so Salvo and extra shots for a hit can't be combined.
+ * the player still has, with or without fewer shots on the game's first turn (CLOA-54). One setting, so Salvo and extra shots for a hit can't be combined.
  */
-export type ExtraShotSetting = 'off' | 'one' | 'until-miss' | 'salvo'
+export type ExtraShotSetting = 'off' | 'one' | 'until-miss' | 'salvo' | 'salvo-even'
 
 export const getExtraShot = (item: DomItem): ExtraShotSetting => getSession(item).extraShot
 

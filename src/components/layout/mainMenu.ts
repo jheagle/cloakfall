@@ -21,7 +21,8 @@ const extraShotOptions = () => [
   { nodeName: 'option', attributes: { value: 'off', selected: true, innerHTML: 'One' } },
   { nodeName: 'option', attributes: { value: 'one', innerHTML: 'One more after a hit' } },
   { nodeName: 'option', attributes: { value: 'until-miss', innerHTML: 'Until you miss' } },
-  { nodeName: 'option', attributes: { value: 'salvo', innerHTML: 'Salvo: one for each ship you have left' } }
+  { nodeName: 'option', attributes: { value: 'salvo', innerHTML: 'Salvo: one for each ship you have left' } },
+  { nodeName: 'option', attributes: { value: 'salvo-even', innerHTML: 'Salvo, but only 3 on the first turn' } }
 ]
 
 /**

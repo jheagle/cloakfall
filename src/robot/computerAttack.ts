@@ -1,6 +1,5 @@
 import attackFleet from '../attack/attackFleet'
 import getAttackLock from '../attack/attackLock'
-import salvoShots from '../attack/salvoShots'
 import queueTimeout from '../queue'
 import selectTargetCoordinate from './selectTargetCoordinate'
 import selectTargetPlayer from './selectTargetPlayer'
@@ -19,8 +18,9 @@ export const ROBOT_NEXT_SHOT_MS = 600
  * Main AI logic for computer to attack, selects a target then performs attack function.
  * @param player
  * @param players
+ * @param wait how long it takes before firing
  */
-const computerAttack = (player: Player, players: Player[]): Player[] => {
+const computerAttack = (player: Player, players: Player[], wait: number = ROBOT_TURN_MS): Player[] => {
   const opponents = players.filter(p => !p.attacker)
   const victim = selectTargetPlayer(opponents)
   // The lock stays on while the robot takes its turn, so nothing can be attacked in the meantime
@@ -30,7 +30,7 @@ const computerAttack = (player: Player, players: Player[]): Player[] => {
   queueTimeout(player, () => {
     attackLock.isLocked = false
     return attackFleet(target)
-  }, player.shotsLeft && player.shotsLeft < salvoShots(player) ? ROBOT_NEXT_SHOT_MS : ROBOT_TURN_MS)
+  }, wait)
   return players
 }
 

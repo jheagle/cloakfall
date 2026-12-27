@@ -41,7 +41,7 @@ describe('cleanName', () => {
 
 describe('isExtraShotSetting', () => {
   test('only the three choices', () => {
-    expect(['off', 'one', 'until-miss', 'salvo'].every(isExtraShotSetting)).toBe(true)
+    expect(['off', 'one', 'until-miss', 'salvo', 'salvo-even'].every(isExtraShotSetting)).toBe(true)
     expect(['ON', '', null, 1, true, '__proto__'].some(isExtraShotSetting)).toBe(false)
   })
 })

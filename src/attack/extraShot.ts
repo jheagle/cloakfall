@@ -1,7 +1,7 @@
 import treeloom from 'treeloom'
 import queueTimeout from '../queue'
 import updatePlayerStats from './updatePlayerStats'
-import computerAttack from '../robot/computerAttack'
+import computerAttack, { ROBOT_NEXT_SHOT_MS, ROBOT_TURN_MS } from '../robot/computerAttack'
 import { applyTurnView, countShot } from './updatePlayer'
 import { clearHeatHint, showHeatHint, victimsOf } from './heatHint'
 import { showValidTargets } from './validTargets'
@@ -44,7 +44,7 @@ export const keepTurn = (shooter: Player, hitShip: boolean, sunkShip: number, pl
   if (shooter.isRobot) {
     // Queued first: the attack lock is on while the robot's shot is drawn (configureHtml), and computerAttack puts it
     // back on, so there is no moment between them for anyone else to fire
-    queueTimeout(shooter, computerAttack, 0, shooter, players)
+    queueTimeout(shooter, computerAttack, 0, shooter, players, shooter.shotsLeft ? ROBOT_NEXT_SHOT_MS : ROBOT_TURN_MS)
   }
   queueTimeout(shooter, () => updatePlayerStats(shooter, 'ATTACKER'), 0)
   if (shooter.isRobot) {

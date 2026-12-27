@@ -315,6 +315,10 @@ to the next player&#39;s point of view at once, so without a pause the shooter n
 games keep their pace: a robot takes its own time before firing (computerAttack&#39;s ROBOT_TURN_MS), and online every
 player keeps their own view.</p>
 </dd>
+<dt><a href="#EVEN_START_SHOTS">EVEN_START_SHOTS</a></dt>
+<dd><p>The shots on the first turn of a Salvo game with the even start. In games between two robots, the player who goes first
+won 54% with it, and 63% without (CLOA-54).</p>
+</dd>
 </dl>
 
 ## Constants
@@ -1135,7 +1139,7 @@ Cells already attacked score zero. Unattacked cells next to a hit on an unsunk s
 scoreTargets, then turned into a share of that ship&#39;s total, so a ship counts once however many placements it has.
 Not used by the game&#39;s robot yet: it is kept for game styles where the chance of a hit matters more than elimination.</p>
 </dd>
-<dt><a href="#computerAttack">computerAttack(player, players)</a></dt>
+<dt><a href="#computerAttack">computerAttack(player, players, wait)</a></dt>
 <dd><p>Main AI logic for computer to attack, selects a target then performs attack function.</p>
 </dd>
 <dt><a href="#clearChildren">clearChildren()</a></dt>
@@ -1652,8 +1656,9 @@ in the same turn doesn&#39;t use another.</p>
 Without a limit the scan stays on for their next turns, as they left it.</p>
 </dd>
 <dt><a href="#salvoShots">salvoShots(player)</a></dt>
-<dd><p>How many shots a player gets for the turn that starts now in Salvo: one for each ship they still have. Without Salvo 0,
-for not counted. It&#39;s set once a turn, though nobody can lose a ship during their own turn anyway.</p>
+<dd><p>How many shots a player gets for the turn that starts now in Salvo: one for each ship they still have, or
+EVEN_START_SHOTS on the game&#39;s very first turn with the even start. Without Salvo 0, for not counted. It&#39;s set once a
+turn, before the turn is counted.</p>
 </dd>
 <dt><a href="#randomAttack">randomAttack(attacker, players)</a></dt>
 <dd><p>Attack a random still-unhit cell on a random still-afloat opponent&#39;s board - no targeting logic at all,
@@ -2059,6 +2064,13 @@ How long a shot's result stays in view before the turn passes, in local multipla
 to the next player's point of view at once, so without a pause the shooter never saw where their shot landed. Other
 games keep their pace: a robot takes its own time before firing (computerAttack's ROBOT_TURN_MS), and online every
 player keeps their own view.
+
+**Kind**: global variable  
+<a name="EVEN_START_SHOTS"></a>
+
+## EVEN\_START\_SHOTS
+The shots on the first turn of a Salvo game with the even start. In games between two robots, the player who goes first
+won 54% with it, and 63% without (CLOA-54).
 
 **Kind**: global variable  
 <a name="waiting"></a>
@@ -4357,15 +4369,16 @@ Not used by the game's robot yet: it is kept for game styles where the chance of
 
 <a name="computerAttack"></a>
 
-## computerAttack(player, players)
+## computerAttack(player, players, wait)
 Main AI logic for computer to attack, selects a target then performs attack function.
 
 **Kind**: global function  
 
-| Param |
-| --- |
-| player | 
-| players | 
+| Param | Description |
+| --- | --- |
+| player |  |
+| players |  |
+| wait | how long it takes before firing |
 
 <a name="clearChildren"></a>
 
@@ -5582,8 +5595,9 @@ Without a limit the scan stays on for their next turns, as they left it.
 <a name="salvoShots"></a>
 
 ## salvoShots(player)
-How many shots a player gets for the turn that starts now in Salvo: one for each ship they still have. Without Salvo 0,
-for not counted. It's set once a turn, though nobody can lose a ship during their own turn anyway.
+How many shots a player gets for the turn that starts now in Salvo: one for each ship they still have, or
+EVEN_START_SHOTS on the game's very first turn with the even start. Without Salvo 0, for not counted. It's set once a
+turn, before the turn is counted.
 
 **Kind**: global function  
 
