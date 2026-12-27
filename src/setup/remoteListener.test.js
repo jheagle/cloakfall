@@ -387,6 +387,55 @@ describe('the Online Multiplayer tile and its lobby', () => {
     expect(byClass(doc, 'waiting-room-host-controls').element.style.display).toBe('none')
   })
 
+  test('a joiner sees what the host has chosen, as it changes', async () => {
+    const host = rawPlayer()
+    const { roomCode } = await rawEmit(host, 'createRoom', { name: 'Alice', roomName: 'Pirate Battle' })
+    connectLobbySocket(baseUrl)
+    const doc = openMenu()
+    await joinRoomByCode(doc, roomCode, 'Bob')
+    await waitFor(() => byClass(doc, 'waiting-room').element.style.display !== 'none')
+    const list = byClass(doc, 'waiting-room-settings').element
+    const lines = () => [...list.querySelectorAll('li')].map(line => line.textContent)
+    // An older host page doesn't send any
+    expect(list.style.display).toBe('none')
+
+    await rawEmit(host, 'roomSettings', { hints: 'limit-3', robots: 2, nameWhenDestroyed: true, extraShot: 'salvo' })
+    await waitFor(() => lines().length > 0)
+    expect(list.style.display).not.toBe('none')
+    expect(lines()).toEqual(['Sensor scans (hints): 3 scans each', 'Shots each turn: Salvo: one for each ship you have left', 'Ships are named only when destroyed', 'Robots: 2'])
+    await rawEmit(host, 'roomSettings', { hints: 'off' })
+    await waitFor(() => lines().length === 3)
+    expect(lines()).toEqual(['Sensor scans (hints): Off', 'Shots each turn: One', 'Robots: none'])
+  })
+
+  test('the host tells the guests its settings, from the start and with each change, and sees only its own form', async () => {
+    connectLobbySocket(baseUrl)
+    const doc = openMenu()
+    await hostRoom(doc, 'Pirate Battle', 'Alice')
+    const guest = rawPlayer()
+    const seen = []
+    guest.on('roomUpdate', state => seen.push(state.settings))
+    const usual = { hints: 'optional', robots: 0, nameWhenDestroyed: false, extraShot: 'off' }
+    expect((await rawEmit(guest, 'joinRoom', { roomCode: getLastRoomState().roomCode, name: 'Bob' })).settings).toEqual(usual)
+    await waitFor(() => byName(doc, 'waiting-room-robots').element.max === '2')
+    const change = async (name, key, value) => {
+      const field = byName(doc, name).element
+      field[key] = value
+      const before = seen.length
+      field.dispatchEvent(new window.Event('change', { bubbles: true }))
+      await waitFor(() => seen.length > before)
+    }
+    await change('waiting-room-hints', 'value', 'off')
+    await change('waiting-room-extra-shot', 'value', 'one')
+    await change('waiting-room-name-when-destroyed', 'checked', true)
+    await change('waiting-room-robots', 'value', '1')
+    expect(seen).toEqual([
+      { ...usual, hints: 'off' }, { ...usual, hints: 'off', extraShot: 'one' }, { ...usual, hints: 'off', extraShot: 'one', nameWhenDestroyed: true },
+      { hints: 'off', extraShot: 'one', nameWhenDestroyed: true, robots: 1 }
+    ])
+    expect(byClass(doc, 'waiting-room-settings').element.style.display).toBe('none')
+  })
+
   test('the host starting the game renders the real game for both the host and a joiner', async () => {
     connectLobbySocket(baseUrl)
     const doc = openMenu()
@@ -447,7 +496,7 @@ describe('the Online Multiplayer tile and its lobby', () => {
     expect(settings()).toEqual({ hints: 'limit-3', robots: '1', nameWhenDestroyed: true, extraShot: 'until-miss' })
 
     // Another room, on a menu drawn again
-    enterWaitingRoom(byClass(startMenu(doc), 'main-menu'), { ...getLastRoomState(), roomCode: 'WXYZ' })
+    enterWaitingRoom(byClass(startMenu(doc), 'main-menu'), { ...getLastRoomState(), roomCode: 'WXYZ', settings: undefined })
     expect(settings()).toEqual(usual)
   })
 

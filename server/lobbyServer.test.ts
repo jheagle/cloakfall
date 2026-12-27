@@ -451,6 +451,33 @@ describe('the lobby server', () => {
     })
   })
 
+  describe('the settings in the waiting room', () => {
+    const chosen = { hints: 'limit-1', robots: 2, nameWhenDestroyed: true, extraShot: 'salvo' }
+
+    test('guests get what the host chose, also when they join later, with no more robots than there are seats', async () => {
+      const [host, bob] = [connect(), connect()]
+      const { roomCode, settings } = await emit<RoomState>(host, 'createRoom', { name: 'Alice', roomName: 'Test Lobby' })
+      expect(settings).toBeUndefined()
+      await emit<RoomState>(bob, 'joinRoom', { roomCode, name: 'Bob' })
+      const bobSaw = new Promise<RoomState>(resolve => bob.once('roomUpdate', resolve))
+      expect(await emit(host, 'roomSettings', { ...chosen, secret: 'x' })).toEqual({ ok: true })
+      expect((await bobSaw).settings).toEqual(chosen)
+      expect((await emit<RoomState>(connect(), 'joinRoom', { roomCode, name: 'Cleo' })).settings).toEqual({ ...chosen, robots: 1 })
+    })
+
+    test('only the host can choose, and only real settings', async () => {
+      const [host, bob] = [connect(), connect()]
+      expect(await emit(host, 'roomSettings', chosen)).toEqual({ error: 'No room' })
+      const { roomCode } = await emit<RoomState>(host, 'createRoom', { name: 'Alice', roomName: 'Test Lobby' })
+      await emit<RoomState>(bob, 'joinRoom', { roomCode, name: 'Bob' })
+      expect(await emit(bob, 'roomSettings', chosen)).toEqual({ error: 'Only the host can do that' })
+      for (const wrong of [{ hints: '<b>' }, { robots: 1.5 }, { robots: -1 }, { robots: 5 }, { nameWhenDestroyed: 'yes' }, { extraShot: 'all' }]) {
+        expect(await emit(host, 'roomSettings', { ...chosen, ...wrong })).toEqual({ error: expect.any(String) })
+      }
+      expect((await emit<RoomState>(connect(), 'joinRoom', { roomCode, name: 'Cleo' })).settings).toBeUndefined()
+    })
+  })
+
   describe('starting a game', () => {
     const setUpRoom = async () => {
       const host = connect()

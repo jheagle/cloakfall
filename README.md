@@ -236,9 +236,6 @@ can show it again for everyone once a game ends, without a fresh server round tr
 <dd><p>The room code a successful peek (see peekAndConfirm) found - remembered so the Join confirm panel&#39;s own
 submit can join it without needing its own room-code field.</p>
 </dd>
-<dt><a href="#lastSettings">lastSettings</a></dt>
-<dd><p>What the host last started a game with, and in which room (see fillLastSettings).</p>
-</dd>
 <dt><a href="#NAME_KEY">NAME_KEY</a></dt>
 <dd><p>The localStorage key that remembers the player&#39;s own name on this device.</p>
 </dd>
@@ -254,6 +251,12 @@ background, and distinct from one another.</p>
 </dd>
 <dt><a href="#NO_HOUSE_RULES">NO_HOUSE_RULES</a></dt>
 <dd><p>Every house rule off: the game as it is without them.</p>
+</dd>
+<dt><a href="#HINT_LABELS">HINT_LABELS</a></dt>
+<dd><p>Each sensor-scan setting, in words: the choices for a local game and an online one, and what guests see.</p>
+</dd>
+<dt><a href="#EXTRA_SHOT_LABELS">EXTRA_SHOT_LABELS</a></dt>
+<dd><p>The same for the house rule &quot;Shots each turn&quot;.</p>
 </dd>
 <dt><a href="#defaultShipSpecs">defaultShipSpecs</a></dt>
 <dd><p>Create a default fleet using the standard fleet lengths (5, 4, 3, 3, 2).</p>
@@ -344,6 +347,9 @@ won 54% with it, and 63% without (CLOA-54).</p>
 A push can be reconciled into what is rendered only when forwarding hasn&#39;t changed since: treeloom decides whether
 a listener forwards to the server or runs locally when it binds it, and reconcile keeps every unchanged listener
 bound as it was.</p>
+</dd>
+<dt><a href="#tellsGuests">tellsGuests</a></dt>
+<dd><p>A waiting-room setting tells the guests when the host changes it.</p>
 </dd>
 <dt><a href="#setViewShip">setViewShip</a></dt>
 <dd><p>Set a visible ship part at the given coordinates (shown in the theme&#39;s ship colour).</p>
@@ -758,9 +764,12 @@ room state.</p>
 <dd><p>Leave whatever room is open and show the game types again, clearing any status message - or, with a
 message (the room closed on its own), show it on the Host/Join choice panel instead of the tiles.</p>
 </dd>
-<dt><a href="#fillLastSettings">fillLastSettings()</a></dt>
-<dd><p>The waiting room is a new form each time it&#39;s shown: put the host&#39;s settings from this room&#39;s last game back in it, as
-a local game&#39;s lobby does (returnToLobby.ts). Another room starts with the usual ones.</p>
+<dt><a href="#fillSettings">fillSettings()</a></dt>
+<dd><p>The waiting room is a new form each time it&#39;s shown: put the room&#39;s settings back in the host&#39;s, after a game (as a
+local game&#39;s lobby does, returnToLobby.ts) or a reload. A new room has none yet, and starts with the usual ones.</p>
+</dd>
+<dt><a href="#readSettings">readSettings()</a></dt>
+<dd><p>What the host&#39;s form in the waiting room says now.</p>
 </dd>
 <dt><a href="#seatLost">seatLost(root, message)</a></dt>
 <dd><p>This page lost its seat for good: it didn&#39;t come back in time, the room closed meanwhile, or another tab or device
@@ -1042,6 +1051,9 @@ itself, so everything the game renders is inside the main landmark. The tree kee
 <dd><p>The house rule &quot;Name ships only when destroyed&quot; (CLOA-28): a hit says only that it is one, and its ship is named once
 its last part is hit. Until then nothing may tell which ship was hit: not the fleet list, not the player&#39;s
 percentage, not what the server sends, and the robots and the sensor scan don&#39;t know it either.</p>
+</dd>
+<dt><a href="#describeSettings">describeSettings(settings)</a></dt>
+<dd><p>A room&#39;s settings as lines of text, for the guests in its waiting room.</p>
 </dd>
 <dt><a href="#isOnline">isOnline()</a></dt>
 <dd><p>Whether this page is showing an online game (rendered from the server&#39;s pushes: remoteGame.ts sets forwarding).</p>
@@ -1446,6 +1458,10 @@ would otherwise register a fresh listener each time, piling up duplicate renders
 <dd><p>Be told if the host leaves, closing the room for everyone still in it. Replaces any previous listener, for
 the same reason as onRoomUpdate above.</p>
 </dd>
+<dt><a href="#sendRoomSettings">sendRoomSettings()</a></dt>
+<dd><p>The host&#39;s settings in the waiting room, for the guests to see. Nothing waits for the answer: starting the game sends
+them again.</p>
+</dd>
 <dt><a href="#startGame">startGame()</a></dt>
 <dd><p>The host starts the game: every connected player becomes a human player, in the room&#39;s own join order, and
 <code>robots</code> (if any) fill whatever seats are still empty - the server validates this against the room&#39;s actual
@@ -1561,11 +1577,14 @@ class name, which is how the layer finds it and how one listener tells them apar
 <dd><p>A name field (CLOA-3): filled with a random or remembered name when its screen opens, all selected on focus so typing
 replaces it, with a dice button for another random name and a × to clear it.</p>
 </dd>
+<dt><a href="#options">options()</a></dt>
+<dd><p>A select&#39;s options from their labels, with one chosen at first.</p>
+</dd>
 <dt><a href="#hintOptions">hintOptions()</a></dt>
-<dd><p>The sensor-scan choices, the same for a local game and an online one (HintSetting, setup/gameOptions.ts).</p>
+<dd><p>The sensor-scan choices, the same for a local game and an online one.</p>
 </dd>
 <dt><a href="#extraShotOptions">extraShotOptions()</a></dt>
-<dd><p>The choices for the house rule &quot;Shots each turn&quot; (ExtraShotSetting, setup/gameOptions.ts).</p>
+<dd><p>The choices for the house rule &quot;Shots each turn&quot;.</p>
 </dd>
 <dt><a href="#mainMenu">mainMenu()</a></dt>
 <dd><p>The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
@@ -1934,12 +1953,6 @@ The room code a successful peek (see peekAndConfirm) found - remembered so the J
 submit can join it without needing its own room-code field.
 
 **Kind**: global variable  
-<a name="lastSettings"></a>
-
-## lastSettings
-What the host last started a game with, and in which room (see fillLastSettings).
-
-**Kind**: global variable  
 <a name="NAME_KEY"></a>
 
 ## NAME\_KEY
@@ -1969,6 +1982,18 @@ How long a human has for a turn when the local turn timer is on: the same as an 
 
 ## NO\_HOUSE\_RULES
 Every house rule off: the game as it is without them.
+
+**Kind**: global variable  
+<a name="HINT_LABELS"></a>
+
+## HINT\_LABELS
+Each sensor-scan setting, in words: the choices for a local game and an online one, and what guests see.
+
+**Kind**: global variable  
+<a name="EXTRA_SHOT_LABELS"></a>
+
+## EXTRA\_SHOT\_LABELS
+The same for the house rule "Shots each turn".
 
 **Kind**: global variable  
 <a name="defaultShipSpecs"></a>
@@ -2129,6 +2154,12 @@ Whether forwarding was on when each root's game was last rendered in full; only 
 A push can be reconciled into what is rendered only when forwarding hasn't changed since: treeloom decides whether
 a listener forwards to the server or runs locally when it binds it, and reconcile keeps every unchanged listener
 bound as it was.
+
+**Kind**: global constant  
+<a name="tellsGuests"></a>
+
+## tellsGuests
+A waiting-room setting tells the guests when the host changes it.
 
 **Kind**: global constant  
 <a name="setViewShip"></a>
@@ -3243,11 +3274,17 @@ Leave whatever room is open and show the game types again, clearing any status m
 message (the room closed on its own), show it on the Host/Join choice panel instead of the tiles.
 
 **Kind**: global function  
-<a name="fillLastSettings"></a>
+<a name="fillSettings"></a>
 
-## fillLastSettings()
-The waiting room is a new form each time it's shown: put the host's settings from this room's last game back in it, as
-a local game's lobby does (returnToLobby.ts). Another room starts with the usual ones.
+## fillSettings()
+The waiting room is a new form each time it's shown: put the room's settings back in the host's, after a game (as a
+local game's lobby does, returnToLobby.ts) or a reload. A new room has none yet, and starts with the usual ones.
+
+**Kind**: global function  
+<a name="readSettings"></a>
+
+## readSettings()
+What the host's form in the waiting room says now.
 
 **Kind**: global function  
 <a name="seatLost"></a>
@@ -4077,6 +4114,17 @@ percentage, not what the server sends, and the robots and the sensor scan don't 
 | Param |
 | --- |
 | item | 
+
+<a name="describeSettings"></a>
+
+## describeSettings(settings)
+A room's settings as lines of text, for the guests in its waiting room.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| settings | 
 
 <a name="isOnline"></a>
 
@@ -5044,6 +5092,13 @@ Be told if the host leaves, closing the room for everyone still in it. Replaces 
 the same reason as onRoomUpdate above.
 
 **Kind**: global function  
+<a name="sendRoomSettings"></a>
+
+## sendRoomSettings()
+The host's settings in the waiting room, for the guests to see. Nothing waits for the answer: starting the game sends
+them again.
+
+**Kind**: global function  
 <a name="startGame"></a>
 
 ## startGame()
@@ -5313,16 +5368,22 @@ replaces it, with a dice button for another random name and a × to clear it.
 | --- |
 | options | 
 
+<a name="options"></a>
+
+## options()
+A select's options from their labels, with one chosen at first.
+
+**Kind**: global function  
 <a name="hintOptions"></a>
 
 ## hintOptions()
-The sensor-scan choices, the same for a local game and an online one (HintSetting, setup/gameOptions.ts).
+The sensor-scan choices, the same for a local game and an online one.
 
 **Kind**: global function  
 <a name="extraShotOptions"></a>
 
 ## extraShotOptions()
-The choices for the house rule "Shots each turn" (ExtraShotSetting, setup/gameOptions.ts).
+The choices for the house rule "Shots each turn".
 
 **Kind**: global function  
 <a name="mainMenu"></a>

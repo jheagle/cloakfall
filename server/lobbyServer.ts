@@ -5,7 +5,7 @@ import treeloom from 'treeloom'
 import { Server, Socket } from 'socket.io'
 import { startRoomGame, watchRoomGame } from './gameplay'
 import { forTransport } from './transport'
-import { cleanGameAction, cleanName, isExtraShotSetting, isHintSetting, isRecord, MAX_LOBBY_NAME, MAX_PLAYER_NAME } from './validate'
+import { cleanGameAction, cleanName, cleanRoomSettings, isRecord, MAX_LOBBY_NAME, MAX_PLAYER_NAME } from './validate'
 import { clientAddress, createFailureCounter, createRateLimiter, DEFAULT_LIMITS, settingsFromEnv } from './limits'
 import { version } from '../src/version'
 import { isHostOnlyStage, isRemoteSessionActive, remotePlacementStage } from '../src/setup/remotePlacement'
@@ -16,6 +16,7 @@ import type { ForwardedEvent } from 'treeloom/dist/events/types'
 import { NO_HOUSE_RULES } from '../src/setup/gameOptions'
 import { uniqueName } from '../src/setup/randomNames'
 import type { HintSetting, HouseRules } from '../src/setup/gameOptions'
+import type { RoomSettings } from '../src/setup/gameChoices'
 import type { RoomGame } from './gameplay'
 import type { LobbyLimits } from './limits'
 import { createUsageLog, minutesSince } from './usage'
@@ -64,6 +65,8 @@ export interface RoomState {
   maxRobots: number
   /** A game is on: a player who joins now waits in the waiting room and is in the next one (a restart, or Play Again). */
   gameInProgress: boolean
+  /** What the host has chosen for the next game, once they sent it. */
+  settings?: RoomSettings
 }
 
 /** A seat's connection: its token, the socket holding it now (null while its player is away), and the timer that
@@ -83,6 +86,8 @@ interface Room {
   seats: Map<string, Seat>
   game?: RoomGame
   broadcastGame?: () => void
+  /** What the host has chosen for the next game, or started the last one with. */
+  settings?: RoomSettings
   /** What the host last started a game with, so a restart (hostGameAction) can start the same again. */
   lastStart?: { hints: HintSetting, robots: number, rules: HouseRules }
   /** When anyone in the room last sent anything, or its game last pushed an update (Date.now()). */
@@ -116,13 +121,16 @@ const generateRoomCode = (rooms: Map<string, Room>): string => {
  */
 const roomState = (rooms: Map<string, Room>, roomCode: string): RoomState => {
   const room = rooms.get(roomCode) as Room
+  const maxRobots = Math.max(0, MAX_PLAYERS - room.players.size)
   return {
     roomCode,
     roomName: room.roomName,
     hostId: room.hostId,
     players: [...room.players].map(([id, name]) => ({ id, name, connected: room.seats.get(id)?.socketId != null })),
-    maxRobots: Math.max(0, MAX_PLAYERS - room.players.size),
-    gameInProgress: Boolean(room.game && !isRoomGameOver(room.game))
+    maxRobots,
+    gameInProgress: Boolean(room.game && !isRoomGameOver(room.game)),
+    // Someone may have joined since, and taken a robot's seat
+    ...(room.settings ? { settings: { ...room.settings, robots: Math.min(room.settings.robots, maxRobots) } } : {})
   }
 }
 
@@ -597,23 +605,38 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
       ack({ ok: true })
     })
 
-    on(socket, 'startGame', ({ hints, robots = 0, nameWhenDestroyed = false, extraShot = 'off' }, ack) => {
-      if (!isHintSetting(hints)) {
-        ack({ error: 'Unknown hint setting' })
+    // The host changed a setting in the waiting room: tell the guests, so they know what they're about to play
+    on(socket, 'roomSettings', (payload, ack) => {
+      const settings = cleanRoomSettings(payload)
+      if ('error' in settings) {
+        ack(settings)
         return
       }
-      if (!Number.isInteger(robots)) {
-        ack({ error: 'The number of robots must be a whole number' })
+      const room = currentRoom ? rooms.get(currentRoom) : undefined
+      if (!room || !currentRoom) {
+        ack({ error: 'No room' })
         return
       }
-      if (typeof nameWhenDestroyed !== 'boolean') {
-        ack({ error: 'Naming ships only when destroyed must be on or off' })
+      if (mySeat !== room.hostId) {
+        ack({ error: 'Only the host can do that' })
         return
       }
-      if (!isExtraShotSetting(extraShot)) {
-        ack({ error: 'Unknown setting for the shots each turn' })
+      if (settings.robots < 0 || settings.robots > MAX_PLAYERS) {
+        ack({ error: 'That number of robots cannot fit' })
         return
       }
+      room.settings = settings
+      socket.to(currentRoom).emit('roomUpdate', roomState(rooms, currentRoom))
+      ack({ ok: true })
+    })
+
+    on(socket, 'startGame', (payload, ack) => {
+      const settings = cleanRoomSettings(payload)
+      if ('error' in settings) {
+        ack(settings)
+        return
+      }
+      const { hints, robots, nameWhenDestroyed, extraShot } = settings
       const room = currentRoom ? rooms.get(currentRoom) : undefined
       if (!room) {
         ack({ error: 'No room to start a game in' })
@@ -633,11 +656,12 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
       }
       // Robots only ever fill the seats this room's own human players haven't - never grow the room past
       // MAX_PLAYERS in total.
-      if ((robots as number) < 0 || (robots as number) > MAX_PLAYERS - room.players.size) {
+      if (robots < 0 || robots > MAX_PLAYERS - room.players.size) {
         ack({ error: `Robots can only fill the ${MAX_PLAYERS - room.players.size} remaining seat(s)` })
         return
       }
-      beginGame(room, hints, robots as number, { nameWhenDestroyed, extraShot })
+      room.settings = settings
+      beginGame(room, hints, robots, { nameWhenDestroyed, extraShot })
       ack({ started: true })
     })
 

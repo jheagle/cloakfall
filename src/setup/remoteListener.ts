@@ -1,10 +1,12 @@
 import treeloom from 'treeloom'
-import { connectLobbySocket, createRoom, joinRoom, peekRoom, onBackToLobby, onRoomUpdate, onRoomClosed, disconnectLobbySocket, getSeatId, onReconnect, onSeatTaken, resumeSeat, startGame, storedSeat } from '../network/lobbySocket'
+import { connectLobbySocket, createRoom, joinRoom, peekRoom, onBackToLobby, onRoomUpdate, onRoomClosed, disconnectLobbySocket, getSeatId, onReconnect, onSeatTaken, resumeSeat, sendRoomSettings, startGame, storedSeat } from '../network/lobbySocket'
 import { enterRemoteGame, leaveRemoteGame } from '../network/remoteGame'
 import startMenu from './startMenu'
 import { show, showScreen, update } from './showLobby'
 import type { DomItem, DomItemRoot } from 'treeloom/dist/domItem/types'
 import type { ExtraShotSetting, HintSetting } from './gameOptions'
+import { describeSettings } from './gameChoices'
+import type { RoomSettings } from './gameChoices'
 import type { RoomState } from '../../server/lobbyServer'
 import { htmlEscape } from 'si-funciona'
 import { track } from '../track'
@@ -113,6 +115,16 @@ const renderRoomState = (menu: DomItem, state: RoomState): void => {
   update(treeloom.getChildrenByClass('waiting-room-name', menu)[0], { innerHTML: `Lobby: ${htmlEscape(state.roomName)}` })
   update(treeloom.getChildrenByClass('waiting-room-code', menu)[0], { innerHTML: `Room Code: ${state.roomCode}` })
   show(treeloom.getChildrenByClass('waiting-room-host-controls', menu)[0], state.hostId === getSeatId())
+  // The host has the form itself
+  const settings = treeloom.getChildrenByClass('waiting-room-settings', menu)[0]
+  settings.children.slice().forEach((child: DomItem) => treeloom.removeChild(settings, child))
+  const isGuest = state.hostId !== getSeatId()
+  if (isGuest && state.settings) {
+    describeSettings(state.settings).forEach(line => {
+      treeloom.renderHtml(treeloom.createDomItem({ nodeName: 'li', attributes: { textContent: line } }), settings)
+    })
+  }
+  show(settings, isGuest && state.settings !== undefined)
   // Joined while a game is on: say so, rather than a waiting room that looks stuck (the next game includes them)
   update(treeloom.getChildrenByClass('waiting-room-status', menu)[0], {
     innerHTML: state.gameInProgress ? 'A game is in progress. You\'ll join the next one when the host starts it.' : ''
@@ -159,20 +171,28 @@ const leaveToPresets = (menu: DomItem, message: string = ''): void => {
  * @param root
  * @param state
  */
-/** What the host last started a game with, and in which room (see fillLastSettings). */
-let lastSettings: { roomCode: string, hints: HintSetting, robots: number, nameWhenDestroyed: boolean, extraShot: ExtraShotSetting } | null = null
-
-/** The waiting room is a new form each time it's shown: put the host's settings from this room's last game back in it, as
- * a local game's lobby does (returnToLobby.ts). Another room starts with the usual ones. */
-const fillLastSettings = (menu: DomItem, state: RoomState): void => {
-  if (lastSettings?.roomCode !== state.roomCode || state.hostId !== getSeatId()) {
+/** The waiting room is a new form each time it's shown: put the room's settings back in the host's, after a game (as a
+ * local game's lobby does, returnToLobby.ts) or a reload. A new room has none yet, and starts with the usual ones. */
+const fillSettings = (menu: DomItem, { settings }: RoomState): void => {
+  if (!settings) {
     return
   }
   const element = (name: string): Element => treeloom.getChildrenByName(name, menu)[0].element
-  ;(element('waiting-room-hints') as HTMLSelectElement).value = lastSettings.hints
-  ;(element('waiting-room-robots') as HTMLInputElement).value = String(lastSettings.robots)
-  ;(element('waiting-room-name-when-destroyed') as HTMLInputElement).checked = lastSettings.nameWhenDestroyed
-  ;(element('waiting-room-extra-shot') as HTMLSelectElement).value = lastSettings.extraShot
+  ;(element('waiting-room-hints') as HTMLSelectElement).value = settings.hints
+  ;(element('waiting-room-robots') as HTMLInputElement).value = String(settings.robots)
+  ;(element('waiting-room-name-when-destroyed') as HTMLInputElement).checked = settings.nameWhenDestroyed
+  ;(element('waiting-room-extra-shot') as HTMLSelectElement).value = settings.extraShot
+}
+
+/** What the host's form in the waiting room says now. */
+const readSettings = (menu: DomItem): RoomSettings => {
+  const element = (name: string): Element => treeloom.getChildrenByName(name, menu)[0].element
+  return {
+    hints: (element('waiting-room-hints') as HTMLSelectElement).value as HintSetting,
+    robots: parseInt((element('waiting-room-robots') as HTMLInputElement).value) || 0,
+    nameWhenDestroyed: (element('waiting-room-name-when-destroyed') as HTMLInputElement).checked,
+    extraShot: (element('waiting-room-extra-shot') as HTMLSelectElement).value as ExtraShotSetting
+  }
 }
 
 /**
@@ -212,9 +232,15 @@ export const enterWaitingRoom = (menu: DomItem, state: RoomState): void => {
   // starts the game, everyone (including whoever started it) gets this same first gameUpdate push, so everyone
   // enters the rendered game the same way instead of only the one who clicked Start.
   connectLobbySocket().once('gameUpdate', firstUpdate => enterRemoteGame(treeloom.getTopParentItem(menu), firstUpdate))
-  // Before the room's state, which lowers the robots if there are fewer empty seats now
-  fillLastSettings(menu, state)
+  const isHost = state.hostId === getSeatId()
+  if (isHost) {
+    // Before the room's state, which lowers the robots if there are fewer empty seats now
+    fillSettings(menu, state)
+  }
   renderRoomState(menu, state)
+  if (isHost) {
+    sendRoomSettings(readSettings(menu))
+  }
   showScreen(menu, 'waiting-room')
 }
 
@@ -232,6 +258,10 @@ const remoteListener = async (e: Event, target: DomItem): Promise<void> => {
   const menu = treeloom.getChildrenByClass('main-menu', treeloom.getTopParentItem(target).body)[0]
   const entry = treeloom.getChildrenByClass('remote-entry', menu)[0]
 
+  if (e.type === 'change') {
+    sendRoomSettings(readSettings(menu))
+    return
+  }
   if (className.includes('preset-remote')) {
     track('menu-online', 'Menu: online')
     showRemoteEntry(menu)
@@ -309,18 +339,13 @@ const remoteListener = async (e: Event, target: DomItem): Promise<void> => {
   }
   if (className.includes('waiting-room-start')) {
     const waitingRoom = treeloom.getChildrenByClass('waiting-room', menu)[0]
-    const hints = (treeloom.getChildrenByName('waiting-room-hints', waitingRoom)[0].element as HTMLSelectElement).value as HintSetting
-    const robots = parseInt((treeloom.getChildrenByName('waiting-room-robots', waitingRoom)[0].element as HTMLInputElement).value) || 0
-    const nameWhenDestroyed = (treeloom.getChildrenByName('waiting-room-name-when-destroyed', waitingRoom)[0].element as HTMLInputElement).checked
-    const extraShot = (treeloom.getChildrenByName('waiting-room-extra-shot', waitingRoom)[0].element as HTMLSelectElement).value as ExtraShotSetting
-    const roomCode = getLastRoomState()?.roomCode
-    const ack = await startGame(hints, robots, { nameWhenDestroyed, extraShot })
+    const { hints, robots, ...rules } = readSettings(menu)
+    const ack = await startGame(hints, robots, rules)
     if ('error' in ack) {
       update(treeloom.getChildrenByClass('waiting-room-status', waitingRoom)[0], { innerHTML: ack.error })
       return
     }
     // The host's choices; every page counts the game itself (remoteGame.ts)
-    lastSettings = roomCode ? { roomCode, hints, robots, nameWhenDestroyed, extraShot } : null
     const players = getLastRoomState()?.players?.length
     track(players === undefined ? `players-online-${robots}r` : `players-online-${players}h-${robots}r`, `online: host started with ${robots} robot(s)`)
     track(`hints-online-${hints}`, `online: hints ${hints}`)

@@ -1,5 +1,6 @@
 import type { ForwardedEvent } from 'treeloom/dist/events/types'
 import type { ExtraShotSetting, HintSetting } from '../src/setup/gameOptions'
+import type { RoomSettings } from '../src/setup/gameChoices'
 
 /**
  * Checks for what clients send the lobby. Every socket event's payload comes straight off the network, so it can be
@@ -70,6 +71,28 @@ export const EXTRA_SHOT_SETTINGS: readonly ExtraShotSetting[] = ['off', 'one', '
  * @param value
  */
 export const isExtraShotSetting = (value: unknown): value is ExtraShotSetting => EXTRA_SHOT_SETTINGS.includes(value as ExtraShotSetting)
+
+/**
+ * The settings a host sends for a room's next game, rebuilt from only the fields the server uses, or what's wrong with
+ * them. Whether the robots fit is up to the room.
+ * @param value Whatever the client sent.
+ */
+export const cleanRoomSettings = (value: Record<string, unknown>): RoomSettings | { error: string } => {
+  const { hints, robots = 0, nameWhenDestroyed = false, extraShot = 'off' } = value
+  if (!isHintSetting(hints)) {
+    return { error: 'Unknown hint setting' }
+  }
+  if (!Number.isInteger(robots)) {
+    return { error: 'The number of robots must be a whole number' }
+  }
+  if (typeof nameWhenDestroyed !== 'boolean') {
+    return { error: 'Naming ships only when destroyed must be on or off' }
+  }
+  if (!isExtraShotSetting(extraShot)) {
+    return { error: 'Unknown setting for the shots each turn' }
+  }
+  return { hints, robots: robots as number, nameWhenDestroyed, extraShot }
+}
 
 /**
  * A game action rebuilt from only the fields the server uses, or null if it isn't one. targetState keeps only what
