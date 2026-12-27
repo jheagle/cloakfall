@@ -1,4 +1,5 @@
-import { getHintSetting, getNameWhenDestroyed } from '../../setup/gameOptions'
+import { getHintSetting, getNameWhenDestroyed, playersChooseScans } from '../../setup/gameOptions'
+import { scansLeft } from '../../attack/scans'
 import type { DomItem, DomItemConfig } from 'treeloom/dist/domItem/types'
 import type { Player, Ship } from '../../types'
 import { htmlEscape } from 'si-funciona'
@@ -42,7 +43,8 @@ export const shipLine = (ship: Pick<Ship, 'name' | 'status' | 'parts'>, nameWhen
  * works once the player is rendered, but not for the first call from buildPlayers (before anything is attached)
  */
 const playerStats = (player: Player, status: string = '', item: DomItem = player as unknown as DomItem): DomItemConfig => {
-  const hintControl = player.isRobot || getHintSetting(item) !== 'optional'
+  const left = scansLeft(player, item)
+  const hintControl = player.isRobot || !playersChooseScans(getHintSetting(item))
     ? []
     : [{
         nodeName: 'label',
@@ -52,7 +54,11 @@ const playerStats = (player: Player, status: string = '', item: DomItem = player
             nodeName: 'input',
             attributes: {
               type: 'checkbox',
-              checked: Boolean(player.showHint)
+              checked: Boolean(player.showHint),
+              // The last scan stays switchable for the turn it was used on
+              disabled: left === 0 && !player.scanning,
+              // For the ☰ menu's own switch (view/controlPanel.ts), which reads the page
+              'data-scans-left': left === null ? '' : String(left)
             },
             eventListeners: {
               change: [{ listenerFunc: 'hintListener', listenerArgs: {}, listenerOptions: false }]
@@ -61,7 +67,7 @@ const playerStats = (player: Player, status: string = '', item: DomItem = player
           {
             nodeName: 'span',
             attributes: {
-              innerHTML: ' Show sensor scan on my turn'
+              innerHTML: left === null ? ' Show sensor scan on my turn' : ` Sensor scan for one turn (${left} left)`
             }
           }
         ]

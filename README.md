@@ -522,6 +522,9 @@ the own fleet only when the viewer has one.</p>
 <dt><a href="#defaultStore">defaultStore()</a></dt>
 <dd><p>The page&#39;s localStorage, or null where there is none (or reading it throws).</p>
 </dd>
+<dt><a href="#scanLabel">scanLabel()</a></dt>
+<dd><p>The sensor scan&#39;s switch: when scans are limited (attack/scans.ts), how many are left.</p>
+</dd>
 <dt><a href="#createControlPanel">createControlPanel(main, onHelp)</a></dt>
 <dd><p>Build the ☰ button and its panel (not yet in the page: the bar places them).</p>
 </dd>
@@ -990,6 +993,12 @@ itself, so everything the game renders is inside the main landmark. The tree kee
 </dd>
 <dt><a href="#presetForMode">presetForMode(mode)</a></dt>
 <dd><p>The preset for a given game mode, so the lobby can be shown for it without a preset button having been clicked.</p>
+</dd>
+<dt><a href="#scanLimit">scanLimit(hints)</a></dt>
+<dd><p>How many sensor scans each player gets in a game with this setting, or null for no limit.</p>
+</dd>
+<dt><a href="#playersChooseScans">playersChooseScans(hints)</a></dt>
+<dd><p>Whether each human has their own checkbox for the sensor scan with this setting: Optional, with or without a limit.</p>
 </dd>
 <dt><a href="#getNameWhenDestroyed">getNameWhenDestroyed(item)</a></dt>
 <dd><p>The house rule &quot;Name ships only when destroyed&quot; (CLOA-28): a hit says only that it is one, and its ship is named once
@@ -1498,6 +1507,9 @@ class name, which is how the layer finds it and how one listener tells them apar
 <dd><p>A name field (CLOA-3): filled with a random or remembered name when its screen opens, all selected on focus so typing
 replaces it, with a dice button for another random name and a × to clear it.</p>
 </dd>
+<dt><a href="#hintOptions">hintOptions()</a></dt>
+<dd><p>The sensor-scan choices, the same for a local game and an online one (HintSetting, setup/gameOptions.ts).</p>
+</dd>
 <dt><a href="#mainMenu">mainMenu()</a></dt>
 <dd><p>The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
 game: how many humans and robots, the hint setting, and who goes first. Multiplayer asks where to play before that.</p>
@@ -1581,6 +1593,17 @@ attack lock on so nothing else can be fired meanwhile), or end the game.</p>
 <dd><p>The robots-only game&#39;s &quot;Show all ships&quot; control: shows or hides the ships on every board at once. (Single player&#39;s
 own &quot;Show my ships&quot; checkbox is gone: the human&#39;s own ships always show.)</p>
 </dd>
+<dt><a href="#scansLeft">scansLeft(player, item)</a></dt>
+<dd><p>How many sensor scans a player has left in this game, or null when they are not limited (CLOA-10).</p>
+</dd>
+<dt><a href="#useScan">useScan(player)</a> ⇒</dt>
+<dd><p>Use one of a player&#39;s scans for the turn they are on. It lasts the whole turn: switching the scan off and on again
+in the same turn doesn&#39;t use another.</p>
+</dd>
+<dt><a href="#endScan">endScan(player)</a></dt>
+<dd><p>A player&#39;s turn is over: a limited scan ends with it, so the next one is only used when they ask for it again.
+Without a limit the scan stays on for their next turns, as they left it.</p>
+</dd>
 <dt><a href="#randomAttack">randomAttack(attacker, players)</a></dt>
 <dd><p>Attack a random still-unhit cell on a random still-afloat opponent&#39;s board - no targeting logic at all,
 unlike computerAttack.ts&#39;s own density-based choice (this is deliberately the dumbest possible fallback, not
@@ -1605,7 +1628,8 @@ never touches board/fleet data.</p>
 role-summary unconditionally.</p>
 </dd>
 <dt><a href="#hintListener">hintListener(e, target)</a></dt>
-<dd><p>The hint checkbox in a human&#39;s panel: switching it on shows the heat map at once if it is their turn.</p>
+<dd><p>The hint checkbox in a human&#39;s panel: switching it on shows the heat map at once if it is their turn. When scans are
+limited, that uses one; switched on before their turn, it is used when the turn starts (updatePlayer).</p>
 </dd>
 <dt><a href="#victimsOf">victimsOf(player)</a></dt>
 <dd><p>The boards a player is attacking: every other player&#39;s board.</p>
@@ -2534,6 +2558,12 @@ Build the hints card (not yet in the page: the bar places it).
 
 ## defaultStore()
 The page's localStorage, or null where there is none (or reading it throws).
+
+**Kind**: global function  
+<a name="scanLabel"></a>
+
+## scanLabel()
+The sensor scan's switch: when scans are limited (attack/scans.ts), how many are left.
 
 **Kind**: global function  
 <a name="createControlPanel"></a>
@@ -3847,6 +3877,28 @@ The preset for a given game mode, so the lobby can be shown for it without a pre
 | --- |
 | mode | 
 
+<a name="scanLimit"></a>
+
+## scanLimit(hints)
+How many sensor scans each player gets in a game with this setting, or null for no limit.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| hints | 
+
+<a name="playersChooseScans"></a>
+
+## playersChooseScans(hints)
+Whether each human has their own checkbox for the sensor scan with this setting: Optional, with or without a limit.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| hints | 
+
 <a name="getNameWhenDestroyed"></a>
 
 ## getNameWhenDestroyed(item)
@@ -5036,6 +5088,12 @@ replaces it, with a dice button for another random name and a × to clear it.
 | --- |
 | options | 
 
+<a name="hintOptions"></a>
+
+## hintOptions()
+The sensor-scan choices, the same for a local game and an online one (HintSetting, setup/gameOptions.ts).
+
+**Kind**: global function  
 <a name="mainMenu"></a>
 
 ## mainMenu()
@@ -5318,6 +5376,43 @@ own "Show my ships" checkbox is gone: the human's own ships always show.)
 | e | 
 | target | 
 
+<a name="scansLeft"></a>
+
+## scansLeft(player, item)
+How many sensor scans a player has left in this game, or null when they are not limited (CLOA-10).
+
+**Kind**: global function  
+
+| Param | Description |
+| --- | --- |
+| player |  |
+| item | any item already attached to the game's root, for a player who isn't yet (see playerStats.ts) |
+
+<a name="useScan"></a>
+
+## useScan(player) ⇒
+Use one of a player's scans for the turn they are on. It lasts the whole turn: switching the scan off and on again
+in the same turn doesn't use another.
+
+**Kind**: global function  
+**Returns**: whether they may scan this turn  
+
+| Param |
+| --- |
+| player | 
+
+<a name="endScan"></a>
+
+## endScan(player)
+A player's turn is over: a limited scan ends with it, so the next one is only used when they ask for it again.
+Without a limit the scan stays on for their next turns, as they left it.
+
+**Kind**: global function  
+
+| Param |
+| --- |
+| player | 
+
 <a name="randomAttack"></a>
 
 ## randomAttack(attacker, players)
@@ -5372,7 +5467,8 @@ role-summary unconditionally.
 <a name="hintListener"></a>
 
 ## hintListener(e, target)
-The hint checkbox in a human's panel: switching it on shows the heat map at once if it is their turn.
+The hint checkbox in a human's panel: switching it on shows the heat map at once if it is their turn. When scans are
+limited, that uses one; switched on before their turn, it is used when the turn starts (updatePlayer).
 
 **Kind**: global function  
 

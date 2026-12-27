@@ -41,8 +41,8 @@ describe('cleanName', () => {
 
 describe('isHintSetting', () => {
   test('only the three settings', () => {
-    expect(['off', 'optional', 'on'].every(isHintSetting)).toBe(true)
-    expect(['ON', '', null, 1, 'toString', '__proto__'].some(isHintSetting)).toBe(false)
+    expect(['off', 'optional', 'limit-5', 'limit-3', 'limit-1', 'on'].every(isHintSetting)).toBe(true)
+    expect(['ON', '', 'limit-2', 'limit-99', 'limit-', null, 1, 'toString', '__proto__'].some(isHintSetting)).toBe(false)
   })
 })
 

@@ -22,6 +22,9 @@ declare module 'treeloom/dist/domItem/types' {
       attacker: boolean
       /** The human has switched on the heat-map hint for their own turn. */
       showHint: boolean
+      /** Sensor scans used so far, and whether one is in use this turn; only counted when they are limited (attack/scans.ts). */
+      scansUsed: number
+      scanning: boolean
       /** The player has chosen to see their own ships during play (one-player game). */
       showShips: boolean
       attacks: Attacks

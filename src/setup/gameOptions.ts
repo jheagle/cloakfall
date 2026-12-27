@@ -3,9 +3,21 @@ import type { DomItem } from 'treeloom/dist/domItem/types'
 
 /**
  * The heat-map hint setting chosen in the lobby. Off hides it, Optional gives each human a checkbox in their panel, and
- * On shows it to every human on their turn.
+ * On shows it to every human on their turn. The limits are Optional with only so many scans each in a game (CLOA-10).
  */
-export type HintSetting = 'off' | 'optional' | 'on'
+export type HintSetting = 'off' | 'optional' | 'limit-5' | 'limit-3' | 'limit-1' | 'on'
+
+/**
+ * How many sensor scans each player gets in a game with this setting, or null for no limit.
+ * @param hints
+ */
+export const scanLimit = (hints: HintSetting): number | null => hints.startsWith('limit-') ? Number(hints.slice(6)) : null
+
+/**
+ * Whether each human has their own checkbox for the sensor scan with this setting: Optional, with or without a limit.
+ * @param hints
+ */
+export const playersChooseScans = (hints: HintSetting): boolean => hints === 'optional' || scanLimit(hints) !== null
 
 export const getHintSetting = (item: DomItem): HintSetting => getSession(item).hints
 

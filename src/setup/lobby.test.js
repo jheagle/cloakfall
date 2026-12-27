@@ -87,20 +87,20 @@ describe('the lobby', () => {
   })
 
   test.each([
-    ['preset-solo', 'none'],
+    ['preset-solo', ''],
     ['preset-multi', ''],
     ['preset-robots', 'none']
-  ])('%s shows the sensor-scan choice: %s (only local multiplayer chooses in the lobby)', (preset, shown) => {
+  ])('%s shows the sensor-scan choice: %s (whoever plays chooses in the lobby)', (preset, shown) => {
     const doc = openMenu()
     menuItem(doc, preset).element.click()
     expect(menuItem(doc, 'hints-group').element.style.display).toBe(shown)
   })
 
   test.each([
-    [1, 1, 'optional'],
+    [1, 1, 'on'],
     [0, 2, 'off'],
     [2, 0, 'on']
-  ])('%i humans and %i robots start with hints %s, whatever the hidden choice says', (humans, robots, expected) => {
+  ])('%i humans and %i robots start with hints %s when On is chosen (hidden for robots only)', (humans, robots, expected) => {
     const { doc } = startGame({ humans, robots, hints: 'on' })
     expect(getHintSetting(doc)).toBe(expected)
   })
@@ -108,6 +108,7 @@ describe('the lobby', () => {
   test.each([
     ['off', 0],
     ['optional', 2],
+    ['limit-3', 2],
     ['on', 0]
   ])('with hints %s, there are %i hint checkboxes (one per human when optional)', async (hints, checkboxes) => {
     startGame({ humans: 2, placing: true, hints })

@@ -14,7 +14,7 @@ export const MAX_PLAYER_NAME = 24
 export const MAX_LOBBY_NAME = 40
 
 /** The hint settings a game can start with (see src/setup/gameOptions.ts). */
-export const HINT_SETTINGS: readonly HintSetting[] = ['off', 'optional', 'on']
+export const HINT_SETTINGS: readonly HintSetting[] = ['off', 'optional', 'limit-5', 'limit-3', 'limit-1', 'on']
 
 /** The longest event type a game action may name (real ones are short: click, change, input, submit...). */
 const MAX_EVENT_TYPE = 32

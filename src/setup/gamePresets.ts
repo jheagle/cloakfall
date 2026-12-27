@@ -20,8 +20,8 @@ export interface GamePreset {
   fixedHints: HintSetting | null
 }
 
-// Sensor scans are chosen in the lobby only with several humans (CLOA-17): a solo player turns them on from the
-// in-game menu (My controls), so solo starts at 'optional'; robots-only has no human to show them to.
+// Sensor scans are chosen in the lobby by whoever plays, a solo player too since they can be limited (CLOA-10);
+// robots-only has no human to show them to.
 // With several humans the first player is chosen at begin-play, so the first-player choice is only for the other games.
 // robotsMax differs per mode: solo/robots-only are mostly or entirely role-summary boards (see playerView.ts/
 // game-pieces.sass's enhanced minimized treatment), so comfortably fit far more than multi's shared-screen boards,
@@ -29,7 +29,7 @@ export interface GamePreset {
 // (and tighter than) humansRange[1] + robotsMax for multi specifically - several full-size boards at once is the
 // real constraint there, not either field alone.
 export const gamePresets: Record<string, GamePreset> = {
-  'preset-solo': { mode: 'solo', title: 'Solo', humans: 1, robots: 1, humansShown: false, humansRange: [1, 1], robotsMin: 1, robotsMax: 8, totalMax: 9, firstShown: true, fixedHints: 'optional' },
+  'preset-solo': { mode: 'solo', title: 'Solo', humans: 1, robots: 1, humansShown: false, humansRange: [1, 1], robotsMin: 1, robotsMax: 8, totalMax: 9, firstShown: true, fixedHints: null },
   'preset-multi': { mode: 'multi', title: 'On this device', humans: 2, robots: 0, humansShown: true, humansRange: [2, 4], robotsMin: 0, robotsMax: 4, totalMax: 6, firstShown: false, fixedHints: null },
   'preset-robots': { mode: 'robots', title: 'Robot demo', humans: 0, robots: 2, humansShown: false, humansRange: [0, 0], robotsMin: 2, robotsMax: 12, totalMax: 12, firstShown: true, fixedHints: 'off' }
 }

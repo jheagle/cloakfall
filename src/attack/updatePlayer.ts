@@ -6,6 +6,7 @@ import updatePlayerStats from './updatePlayerStats'
 import { applyLocalPlayerView } from './localPlayerView'
 import { getSession } from '../setup/gameSession'
 import { getGameMode } from '../setup/gameOptions'
+import { endScan, useScan } from './scans'
 import { clearHeatHint, showHeatHint, victimsOf } from './heatHint'
 import { clearValidTargets, showValidTargets } from './validTargets'
 import { syncLocalTurnTimer } from '../setup/localTurnTimer'
@@ -54,8 +55,14 @@ const updatePlayer = (player: Player, hitShip?: boolean, sunkShip: number = 0): 
   if (!player.isRobot) {
     queueTimeout(player, () => victimsOf(player).forEach(victim => player.attacker ? showValidTargets(victim) : clearValidTargets(victim)), 0)
   }
+  if (player.attacker && player.showHint) {
+    player.showHint = useScan(player)
+  }
   if (!player.isRobot && player.showHint) {
     queueTimeout(player, () => victimsOf(player).forEach(victim => player.attacker ? showHeatHint(victim) : clearHeatHint(victim)), 0)
+  }
+  if (!player.attacker) {
+    endScan(player)
   }
   if (player.attacker) {
     const root = treeloom.getTopParentItem(player as unknown as DomItem) as DomItemRoot
