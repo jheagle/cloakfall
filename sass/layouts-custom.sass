@@ -1,46 +1,166 @@
-.main-menu-form, .multi-choice, .remote-entry, .waiting-room
-  margin: 0 auto 3rem
-  padding-top: 3rem
-  max-width: 400px
+// One look for every menu: a dark panel over the demo game, each setting on a row of its own, and one bright button for
+// what comes next (CLOA-61). The fields are at least 16px, or iPhones zoom in on them.
+$field-background: #10172c
+$edge: #3a4770
+$text: #e8ecf8
+$accent: #ff8a3d
 
+=main-action
+  box-sizing: border-box
+  width: 100%
+  min-height: 5.2rem
+  margin: 0
+  padding: .8rem 1.6rem
+  border: .1rem solid $accent
+  border-radius: .8rem
+  background-color: $accent
+  color: $field-background
+  font: inherit
+  font-size: 1.8rem
+  font-weight: 700
+  cursor: pointer
+
+  &:hover, &:focus-visible
+    background-color: #ffa466
+    box-shadow: 0 0 1.2rem rgba(255, 138, 61, .35)
+
+=quiet-action
+  min-height: 4.4rem
+  margin: 0
+  padding: .4rem 1.4rem
+  border: .1rem solid $edge
+  border-radius: .8rem
+  background: none
+  color: $text
+  font: inherit
+  font-size: 1.6rem
+  cursor: pointer
+
+  &:hover, &:focus-visible
+    border-color: $accent
+
+// Room under the last button, also above a phone's home bar. Padding, since a margin at the end of the page is cut off
+.main-menu
+  padding-bottom: calc(4rem + env(safe-area-inset-bottom))
+
+.main-menu-form, .multi-choice, .remote-choice, .remote-host-form, .remote-code-entry, .remote-join-confirm, .waiting-room
+  box-sizing: border-box
+  // Beside the title: Back
+  display: grid
+  grid-template-columns: auto minmax(0, 1fr)
+  align-items: center
+  gap: 1.6rem
+  width: min(44rem, calc(100% - 2rem))
+  margin: 2.4rem auto 0
+  padding: 1.6rem
+  border: .1rem solid #2a3350
+  border-radius: 1.2rem
+  background: rgba(7, 11, 22, .92)
+  color: $text
+  color-scheme: dark
+  text-align: left
+
+  > *
+    grid-column: 1 / -1
+
+  > .lobby-back, > .multi-back, > .remote-back, > .remote-sub-back
+    grid-column: 1
+
+    & + h2
+      grid-column: 2
+
+  h2
+    margin: 0
+    color: $text
+    font-size: 2rem
+
+  .lobby-back, .multi-back, .remote-back, .remote-sub-back, .waiting-room-leave
+    +quiet-action
+
+  input[type='submit'], .remote-host-submit, .remote-code-submit, .remote-join-submit, .waiting-room-start
+    +main-action
+
+.main-menu-form, .remote-entry, .waiting-room
   label
-    color: white
+    color: $text
     font-size: 1.6rem
-
-  input
-    margin: 1rem 2rem
-    font-size: 1.6rem
-    border-radius: .6rem
-    border: none
-    background-color: white
-
-    &:not([type='checkbox'])
-      display: block
-      margin: 1rem auto
-      padding: .4rem .6rem
-      width: 18rem
-
-  input[type='submit'], button.remote-choice-host, button.remote-choice-join, button.remote-host-submit, button.remote-code-submit, button.remote-join-submit
-    font-weight: 700
-    color: #333
-    width: 12rem
-    border: none
-    border-bottom: .4rem solid #333
-    background-color: white
-    font-size: 1.6rem
-    cursor: pointer
-
-    &:hover
-      color: green
-      border-bottom: .4rem solid green
 
   .form-group, .human-group, .first-group
-    width: 50%
-    display: inline-block
-    margin: 1rem auto
+    display: grid
+    gap: .6rem
 
-    label
-      display: block
+    // A number or a checkbox fits beside its label
+    &:has([type='number'], [type='checkbox'])
+      grid-template-columns: minmax(0, 1fr) auto
+      align-items: center
+      gap: 1.6rem
+
+  input:not([type='checkbox'], [type='submit']), select
+    box-sizing: border-box
+    width: 100%
+    min-height: 4.8rem
+    margin: 0
+    padding: .6rem 1.2rem
+    border: .1rem solid $edge
+    border-radius: .8rem
+    background-color: $field-background
+    color: $text
+    font: inherit
+    font-size: 1.7rem
+
+    &:hover, &:focus-visible
+      border-color: $accent
+
+  input[type='number']
+    width: 8rem
+    text-align: center
+
+  select
+    padding-right: 4rem
+    appearance: none
+    // The arrow, as far from the edge as the text
+    background-image: linear-gradient(45deg, transparent 50%, $text 50%), linear-gradient(-45deg, transparent 50%, $text 50%)
+    background-position: right 2rem center, right 1.4rem center
+    background-size: .6rem .6rem
+    background-repeat: no-repeat
+    text-overflow: ellipsis
+
+  input[type='checkbox']
+    box-sizing: border-box
+    display: grid
+    place-content: center
+    width: 2.8rem
+    height: 2.8rem
+    margin: 1rem 0
+    appearance: none
+    border: .2rem solid $edge
+    border-radius: .6rem
+    background-color: $field-background
+    cursor: pointer
+
+    &:hover, &:focus-visible
+      border-color: $accent
+
+    &:checked
+      border-color: $accent
+      background-color: $accent
+
+      // The tick: two sides of a turned box
+      &::before
+        content: ''
+        width: .6rem
+        height: 1.3rem
+        margin-top: -.3rem
+        border: solid $field-background
+        border-width: 0 .3rem .3rem 0
+        transform: rotate(45deg)
+
+.waiting-room-host-controls
+  display: grid
+  gap: 1.6rem
+
+  .waiting-room-start
+    margin-top: .8rem
 
 .final-scores
 
@@ -137,7 +257,7 @@
   margin: 2rem auto 3rem
   padding: 3rem 2rem 0
 
-.presets button:not(.preset-robots), .multi-choice .preset-multi, .multi-choice .preset-remote
+.presets button:not(.preset-robots), .multi-choice .preset-multi, .multi-choice .preset-remote, .remote-choice-host, .remote-choice-join
   font-size: 1.8rem
   font-weight: 700
   min-height: 9rem
@@ -169,48 +289,16 @@
   &:hover
     color: #ff8a3d
 
-// The gutter keeps the two buttons off a phone's edges
-.multi-choice
-  box-sizing: border-box
-  padding: 3rem 2rem 0
-
-  .preset-multi, .preset-remote
-    display: block
-    width: 100%
-    margin: 2rem 0 0
-
-.main-menu-form, .multi-choice, .remote-entry, .waiting-room
-  h2
-    color: white
-    text-align: center
-
-  .lobby-back, .multi-back, .remote-back, .remote-sub-back, .waiting-room-leave
-    float: left
-    font-size: 1.4rem
-    margin: 0 0 1rem
-    padding: .4rem 1.2rem
-    border: none
-    border-radius: .4rem
-    background-color: white
-    color: #333
-    cursor: pointer
-
-    &:hover
-      color: green
-
 .waiting-room
-  text-align: center
-
   .waiting-room-name, .waiting-room-code
     color: white
     font-size: 1.8rem
     font-weight: 700
-    clear: both
 
   .waiting-room-players
     list-style: none
     padding: 0
-    margin: 1.5rem 0
+    margin: 0
 
     li
       color: white
@@ -220,7 +308,7 @@
   .waiting-room-settings
     list-style: none
     padding: 0
-    margin: 1.5rem 0
+    margin: 0
 
     li
       color: #cfd6e4
@@ -230,7 +318,9 @@
   .waiting-room-status
     color: #f4a742
     font-size: 1.4rem
-    min-height: 1.4rem
+
+    &:empty
+      display: none
 
     a
       color: inherit
@@ -240,8 +330,9 @@
   .remote-choice-status, .remote-host-status, .remote-code-status, .remote-join-status
     color: #f4a742
     font-size: 1.4rem
-    text-align: center
-    min-height: 1.4rem
+
+    &:empty
+      display: none
 
     // The unreachable-server error links to status.html (see lobbySocket.ts's UNREACHABLE_ERROR)
     a
@@ -251,7 +342,7 @@
   .remote-join-message
     color: white
     font-size: 1.6rem
-    text-align: center
+    margin: 0
 
 // The player bar (src/view/playerBar.ts): fixed to the bottom during play, one entry per player. On a phone it also
 // picks which opponent's board is shown; the page gets room at the bottom so the bar never covers a board.
@@ -699,42 +790,21 @@ body.has-turn-banner main.game > .boards
 // Phones (CLOA-21, family feedback 2026-11-17: "buttons are too small", "the board should fill the screen"). The same
 // query as src/view/playerBar.ts's PHONE_MEDIA.
 @media (max-width: 759px), (max-height: 500px)
-  // Touch targets at least 48px tall, text at least 18px (also above iOS's 16px, under which it zooms into a field)
-  .main-menu-form, .multi-choice, .remote-entry, .waiting-room, .final-scores
-    input:not([type='checkbox']), select, button
-      min-height: 4.8rem
-      font-size: 1.8rem
+  // Touch targets at least 48px tall, text at least 18px
+  .final-scores input
+    min-height: 4.8rem
+    font-size: 1.8rem
+    width: min(24rem, 90%)
+    padding: .6rem 1rem
+    box-sizing: border-box
 
-    input:not([type='checkbox']):not([type='submit'])
-      width: min(24rem, 90%)
-      padding: .6rem 1rem
-      box-sizing: border-box
+  // A form open: its settings and its button are what matters, so the title is smaller and the lines under it are away
+  body:has(.presets[style*='none']) .game-header h1
+    margin-top: 2rem !important
 
-    select
-      padding: .6rem 1rem
-      border-radius: .6rem
-
-    input[type='checkbox']
-      width: 2.4rem
-      height: 2.4rem
-
-    input[type='submit'], button.remote-choice-host, button.remote-choice-join, button.remote-host-submit, button.remote-code-submit, button.remote-join-submit
-      width: min(28rem, 90%)
-
-    // Not floated: at this size it would push the form's fields out of line
-    .lobby-back, .multi-back, .remote-back, .remote-sub-back, .waiting-room-leave
-      float: none
-      display: block
-      min-height: 4.4rem
-      padding: .8rem 1.8rem
-      font-size: 1.6rem
-
-    // A dropdown gets a row of its own, so its longest choice isn't cut off; so does a checkbox, for its long label
-    .form-group:has(select), .form-group:has([type=checkbox])
-      width: 100%
-
-    select
-      width: min(38rem, 92%)
+  .main-menu:has(.presets[style*='none'])
+    .tagline, .about
+      display: none
 
   // The own board's drawer and the turn banner both want the top of the screen: the banner steps aside while it is open
   body.own-board-open .turn-banner
@@ -906,16 +976,11 @@ body.has-turn-banner main.game > .boards
 
 // The name fields (src/components/layout/nameField.ts, CLOA-3), online and on the placement panel: the input with its
 // dice (a new random name) and × (clear) buttons beside it on one line
-.main-menu .content .name-field
-  display: block
-  width: min(32rem, 92%)
-  margin: 1rem auto
-
 .name-field .name-row
   display: flex
   align-items: center
   justify-content: center
-  gap: .3rem
+  gap: .6rem
 
   input
     flex: 1 1 auto
@@ -923,9 +988,16 @@ body.has-turn-banner main.game > .boards
 
   .name-dice, .name-clear
     flex: none
-    width: 2.6rem
-    height: 2.6rem
+    width: 4.8rem
+    height: 4.8rem
     padding: 0
-    font-size: 1.4rem
+    border: .1rem solid $edge
+    border-radius: .8rem
+    background-color: $field-background
+    color: $text
+    font-size: 1.8rem
     line-height: 1
     cursor: pointer
+
+    &:hover, &:focus-visible
+      border-color: $accent
