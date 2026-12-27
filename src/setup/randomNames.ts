@@ -49,3 +49,24 @@ export const rememberPlayerName = (name: string, store: Storage | null = storage
     store?.setItem(NAME_KEY, name)
   } catch {}
 }
+
+/**
+ * A name told apart from the others in the game or room (CLOA-3): "Nova", then "Nova 2", "Nova 3"... (any case counts
+ * as the same), shortened to keep within `max` characters.
+ * @param name
+ * @param taken
+ * @param max
+ */
+export const uniqueName = (name: string, taken: string[], max: number = 24): string => {
+  const used = new Set(taken.map(other => other.toLowerCase()))
+  if (!used.has(name.toLowerCase())) {
+    return name
+  }
+  for (let number = 2; ; number++) {
+    const suffix = ` ${number}`
+    const candidate = `${name.slice(0, max - suffix.length).trimEnd()}${suffix}`
+    if (!used.has(candidate.toLowerCase())) {
+      return candidate
+    }
+  }
+}

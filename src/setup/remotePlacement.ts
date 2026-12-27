@@ -6,7 +6,7 @@ import { defaultShipSpecs } from './defaultFleet'
 import generateRandomFleet from './generateRandomFleet'
 import queueTimeout from '../queue'
 import { clearBoard, isValidPlacement, liftShip, placeShip } from './placeShip'
-import { placingMessage } from './placement'
+import { cancelledMessage, invalidMessage, pickedUpMessage, placingMessage, startedMessage } from './placement'
 import { setStatsShown } from './placement'
 import remotePlacementPanel from '../components/layout/remotePlacementPanel'
 import remoteOrderingPanel from '../components/layout/remoteOrderingPanel'
@@ -228,7 +228,7 @@ const placeRemoteShip = (tile: Tile, board: Board): void => {
     const lifted = liftShip(player.shipFleet, player.board, point)
     if (lifted) {
       state.pending.unshift(lifted)
-      state.message = `Picked up your ${lifted.name}. Tap where it starts, then where it ends.`
+      state.message = pickedUpMessage(lifted)
       renderPanel(session, player)
       return
     }
@@ -240,6 +240,7 @@ const placeRemoteShip = (tile: Tile, board: Board): void => {
   if (!state.start) {
     state.start = point
     showStart(player, point, next.size)
+    state.message = startedMessage(player.board, point, next)
     renderPanel(session, player)
     return
   }
@@ -247,10 +248,12 @@ const placeRemoteShip = (tile: Tile, board: Board): void => {
   state.start = null
   showStart(player, null, next.size)
   if (start.x === point.x && start.y === point.y) {
+    state.message = cancelledMessage(next)
     renderPanel(session, player)
     return
   }
   if (!isValidPlacement(player.board, start, point, next.size)) {
+    state.message = invalidMessage(next)
     renderPanel(session, player)
     return
   }

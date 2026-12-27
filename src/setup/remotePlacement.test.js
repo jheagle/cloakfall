@@ -53,6 +53,20 @@ describe('remote placement: simultaneous, independent per player', () => {
     expect(isRemoteSessionActive(players[1].board)).toBe(true)
   })
 
+  test('each tap is answered as in a local game: where it can end, that it was cancelled, or that it does not fit', () => {
+    const { players: [player, other] } = setUp(2)
+    const tap = (x, y) => handleRemoteBoardClick(tile(player, x, y), player.board)
+    tap(0, 0)
+    expect(message(player)).toBe('Mothership: tap one of the dashed green cells where it should end. Tap the start again to cancel.')
+    expect(message(other)).toContain('Place your Mothership')
+    tap(0, 0)
+    expect(message(player)).toBe('Mothership: tap where it starts, then where it ends.')
+    place(player, [0, 0], [2, 3])
+    expect(message(player)).toBe('That is not a valid place for the Mothership. Tap where it starts, then where it ends.')
+    place(player, [0, 0], [4, 0])
+    expect(message(player)).toContain('Place your Dreadnought')
+  })
+
   test('placing on one player\'s board never affects another\'s pending fleet', () => {
     const { players } = setUp(2)
     place(players[0], [0, 0], [4, 0])

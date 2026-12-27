@@ -7,7 +7,7 @@ import generateRandomFleet from './generateRandomFleet'
 import placementPanel from '../components/layout/placementPanel'
 import { getSession } from './gameSession'
 import queueTimeout from '../queue'
-import { defaultPlayerName, randomPlayerName, rememberPlayerName } from './randomNames'
+import { defaultPlayerName, randomPlayerName, rememberPlayerName, uniqueName } from './randomNames'
 import updatePlayerStats from '../attack/updatePlayerStats'
 import { clearBoard, isValidPlacement, liftShip, placeShip } from './placeShip'
 import checkIfShipCell from '../utils/checkIfShipCell'
@@ -88,7 +88,8 @@ const fillName = (session: PlacementSession): void => {
 const readName = (session: PlacementSession, player: Player): void => {
   const name = nameInput(session).value.trim()
   if (name) {
-    player.name = name
+    // Two players of the same name can't be told apart on the turn banner or the final score
+    player.name = uniqueName(name, session.humans.slice(0, session.index).map(other => other.name))
     updatePlayerStats(player)
   }
   if (session.humans.length > 1) {
@@ -198,7 +199,7 @@ const current = (session: PlacementSession): Player => session.humans[session.in
 const showHandoff = (session: PlacementSession): void => {
   session.stage = 'handoff'
   showOnly(session, null)
-  setMessage(session, `${current(session).name}: the other players look away. Press Continue when you are ready to place your ships.`)
+  setMessage(session, `${siFunciona.htmlEscape(current(session).name)}: the other players look away. Press Continue when you are ready to place your ships.`)
   // Filled in once for this player; it is not reset while they place, so a name typed there is kept
   fillName(session)
   setButtons(session, { continueShown: true, nameShown: true })
@@ -267,14 +268,29 @@ const showStart = (session: PlacementSession, point: Point | null, size: number)
 }
 
 /**
- * The number of cells a ship of this size could end on from the start, so the message can say when there are none.
- * @param session
+ * What to tell a player who tapped a ship's first cell: where it can end, or that it doesn't fit from there. The same for
+ * a local game and an online one (remotePlacement.ts), as are the two below.
+ * @param board
  * @param start
- * @param size
+ * @param ship
  */
-const endCount = (session: PlacementSession, start: Point, size: number): number => treeloomMatrix.getAllPoints(current(session).board)
-  .filter(p => p.z === 0 && !(p.x === start.x && p.y === start.y))
-  .filter(p => isValidPlacement(current(session).board, start, p, size)).length
+export const startedMessage = (board: Board, start: Point, ship: ShipSpec): string => {
+  const fits = treeloomMatrix.getAllPoints(board)
+    .filter(p => p.z === 0 && !(p.x === start.x && p.y === start.y))
+    .some(p => isValidPlacement(board, start, p, ship.size))
+  return fits
+    ? `${ship.name}: tap one of the dashed green cells where it should end. Tap the start again to cancel.`
+    : `${ship.name}: no room for it to go from here. Tap the start again to choose another start.`
+}
+
+/** After the start was tapped again, which cancels it. */
+export const cancelledMessage = (ship: ShipSpec): string => `${ship.name}: tap where it starts, then where it ends.`
+
+/** After an end the ship can't have. */
+export const invalidMessage = (ship: ShipSpec): string => `That is not a valid place for the ${ship.name}. Tap where it starts, then where it ends.`
+
+/** After a placed ship was tapped, to move or turn it. */
+export const pickedUpMessage = (ship: ShipSpec): string => `Picked up your ${ship.name}. Tap where it starts, then where it ends.`
 
 /**
  * A click on a board: during placement, the first click sets where a ship starts and the second where it ends (an
@@ -300,7 +316,7 @@ export const placeCell = (tile: Tile, board: Board): void => {
       session.pending.unshift(lifted)
       updatePlayerStats(player)
       showPlacing(session)
-      setMessage(session, `Picked up your ${lifted.name}. Tap where it starts, then where it ends.`)
+      setMessage(session, pickedUpMessage(lifted))
       return
     }
   }
@@ -311,9 +327,7 @@ export const placeCell = (tile: Tile, board: Board): void => {
   if (!session.start) {
     session.start = point
     showStart(session, point, next.size)
-    setMessage(session, endCount(session, point, next.size)
-      ? `${next.name}: click one of the dashed green cells where it should end. Click the start again to cancel.`
-      : `${next.name}: no room for it to go from here. Click the start again to choose another start.`)
+    setMessage(session, startedMessage(player.board, point, next))
     return
   }
   const start = session.start
@@ -323,11 +337,11 @@ export const placeCell = (tile: Tile, board: Board): void => {
     return
   }
   if (start.x === point.x && start.y === point.y) {
-    setMessage(session, `${next.name}: click where it starts, then where it ends.`)
+    setMessage(session, cancelledMessage(next))
     return
   }
   if (!isValidPlacement(player.board, start, point, next.size)) {
-    setMessage(session, `That is not a valid place for the ${next.name}. Click where it starts, then where it ends.`)
+    setMessage(session, invalidMessage(next))
     return
   }
   const ship = placeShip(player.board, next, start, point, true)
@@ -440,7 +454,7 @@ const pickPlayer = (session: PlacementSession, board: Board): void => {
   setOrderBadge(player, ordinal(session.order.length))
   showOrderPicks(session.players, true, p => !session.order.includes(p))
   if (session.order.length < session.players.length) {
-    setMessage(session, `${session.order.map(p => p.name).join(', ')} so far. Tap the next player in turn.`)
+    setMessage(session, `${session.order.map(p => siFunciona.htmlEscape(p.name)).join(', ')} so far. Tap the next player in turn.`)
     return
   }
   showOrder(session)
@@ -467,7 +481,7 @@ const showOrder = (session: PlacementSession): void => {
   showAll(session)
   session.players.forEach(p => update(p as unknown as DomItem, { 'data-pickable': 'false' }))
   showOrderPicks(session.players, true)
-  setMessage(session, `${session.order.map(p => p.name).join(', then ')} will take turns, in that order. Press Continue to start.`)
+  setMessage(session, `${session.order.map(p => siFunciona.htmlEscape(p.name)).join(', then ')} will take turns, in that order. Press Continue to start.`)
   setButtons(session, { continueShown: true, orderShown: true })
 }
 

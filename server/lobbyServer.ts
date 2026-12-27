@@ -14,6 +14,7 @@ import type { IncomingMessage, Server as HttpServer, ServerResponse } from 'http
 import type { DomItem } from 'treeloom/dist/domItem/types'
 import type { ForwardedEvent } from 'treeloom/dist/events/types'
 import { NO_HOUSE_RULES } from '../src/setup/gameOptions'
+import { uniqueName } from '../src/setup/randomNames'
 import type { HintSetting, HouseRules } from '../src/setup/gameOptions'
 import type { RoomGame } from './gameplay'
 import type { LobbyLimits } from './limits'
@@ -191,26 +192,6 @@ const on = (socket: Socket, event: string, handler: (payload: Record<string, unk
 }
 
 /** The answer for a name that is missing or too long. */
-/**
- * A name told apart from the others already in the room (CLOA-3): "Nova", then "Nova 2", "Nova 3"... (any case counts
- * as the same), shortened to keep within MAX_PLAYER_NAME.
- * @param name
- * @param taken
- */
-export const uniqueName = (name: string, taken: string[]): string => {
-  const used = new Set(taken.map(other => other.toLowerCase()))
-  if (!used.has(name.toLowerCase())) {
-    return name
-  }
-  for (let number = 2; ; number++) {
-    const suffix = ` ${number}`
-    const candidate = `${name.slice(0, MAX_PLAYER_NAME - suffix.length).trimEnd()}${suffix}`
-    if (!used.has(candidate.toLowerCase())) {
-      return candidate
-    }
-  }
-}
-
 const NAME_ERRORS = ['A name is required', `Names can be up to ${MAX_PLAYER_NAME} characters`] as const
 
 /** How often idle rooms and old failed lookups are cleared out (ms), or every roomIdleMs if that is shorter. */
@@ -483,7 +464,7 @@ export const createLobbyServer = (options: LobbyOptions = {}): HttpServer => {
      */
     const newSeat = (room: Room, roomCode: string, name: string): SeatPass => {
       const pass = { id: randomKey(), token: randomKey() }
-      room.players.set(pass.id, uniqueName(name, [...room.players.values()]))
+      room.players.set(pass.id, uniqueName(name, [...room.players.values()], MAX_PLAYER_NAME))
       room.seats.set(pass.id, { token: pass.token, socketId: null })
       seatsByToken.set(pass.token, { roomCode, seatId: pass.id })
       takeSeat(roomCode, pass.id)

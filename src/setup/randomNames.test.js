@@ -1,4 +1,4 @@
-import { defaultPlayerName, NAME_KEY, randomLobbyName, randomPlayerName, rememberPlayerName } from './randomNames'
+import { defaultPlayerName, NAME_KEY, randomLobbyName, randomPlayerName, rememberPlayerName, uniqueName } from './randomNames'
 
 const memoryStore = () => {
   const values = new Map()
@@ -28,5 +28,15 @@ describe('random names (CLOA-3)', () => {
     const broken = { getItem: () => { throw new Error('denied') }, setItem: () => { throw new Error('denied') } }
     expect(defaultPlayerName(broken, () => 0)).toBe('Silent Comet')
     expect(() => rememberPlayerName('x', broken)).not.toThrow()
+  })
+})
+
+describe('uniqueName (CLOA-3)', () => {
+  test('a name already in the room gets the next number, in any case, within the name limit', () => {
+    expect(uniqueName('Nova', ['Alice'])).toBe('Nova')
+    expect(uniqueName('Nova', ['nova'])).toBe('Nova 2')
+    expect(uniqueName('Nova', ['Nova', 'Nova 2'])).toBe('Nova 3')
+    const long = 'x'.repeat(24)
+    expect(uniqueName(long, [long])).toBe(`${'x'.repeat(22)} 2`)
   })
 })
