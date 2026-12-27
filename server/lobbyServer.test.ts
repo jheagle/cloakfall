@@ -1126,11 +1126,13 @@ describe('limits (hardening H3/H4/H5)', () => {
   })
 
   test('a room in use stays open past roomIdleMs', async () => {
-    await restartWith({ limits: { roomIdleMs: 400 } })
+    // Used every 200 ms for longer than the idle time. A busy machine can hold a test up for half a second: at 400 ms that closed
+    // the room now and then
+    await restartWith({ limits: { roomIdleMs: 1500 } })
     const host = connect()
     const state = await emit<RoomState>(host, 'createRoom', { name: 'Ann', roomName: 'Busy' })
-    for (let i = 0; i < 10; ++i) {
-      await wait(100)
+    for (let i = 0; i < 12; ++i) {
+      await wait(200)
       await emit(host, 'peekRoom', { roomCode: state.roomCode })
     }
     expect(await emit(connect(), 'peekRoom', { roomCode: state.roomCode })).toEqual({ roomName: 'Busy', hostName: 'Ann' })
