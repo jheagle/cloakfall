@@ -1,6 +1,7 @@
 import { gameName } from '../theme'
 import treeloom from 'treeloom'
 import installPlayerBar from '../view/playerBar'
+import installLeaveGame from '../view/leaveGame'
 import { listenForGameActions } from './gameActions'
 import type { DomItemRoot } from 'treeloom/dist/domItem/types'
 import type { ListenerFunction } from 'treeloom/dist/events/types'
@@ -52,6 +53,8 @@ const gameRoot = (listeners: Record<string, ListenerFunction>): DomItemRoot => {
   const { main } = gameLayout(document)
   // The bar under the boards during play (outside the tree, see playerBar.ts)
   installPlayerBar(main)
+  // The way back to the main menu until the bar is there: while placing ships and choosing the order
+  installLeaveGame(main)
   const head = treeloom.createDomItem({ nodeName: 'head', attributes: {}, element: document.head, children: [] })
   const body = treeloom.createDomItem({ nodeName: 'main', attributes: { className: 'game' }, element: main, children: [] })
   const root = treeloom.documentDomItem(listeners, treeloom.initRoot([head, body], listeners))
