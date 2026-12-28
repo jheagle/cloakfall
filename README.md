@@ -837,7 +837,7 @@ as the same), shortened to keep within <code>max</code> characters.</p>
 </dd>
 <dt><a href="#presetListener">presetListener(e, target)</a></dt>
 <dd><p>The choices on the entry screen. A game type shows its lobby (see showLobby); Multiplayer asks first where to play.
-Back goes one screen back, Main menu all the way. The buttons are told apart by their class names, so one listener handles all of them.</p>
+Back goes one screen back. The buttons are told apart by their class names, so one listener handles all of them.</p>
 </dd>
 <dt><a href="#playerColour">playerColour(index)</a></dt>
 <dd><p>The colour for the player at this position in the game.</p>
@@ -1605,10 +1605,6 @@ replaces it, with a dice button for another random name and a × to clear it.</p
 </dd>
 <dt><a href="#extraShotOptions">extraShotOptions()</a></dt>
 <dd><p>The choices for the house rule &quot;Shots each turn&quot;.</p>
-</dd>
-<dt><a href="#toMainMenu">toMainMenu()</a></dt>
-<dd><p>The way back to the first screen from any depth, at the end of each lobby screen (Back goes one screen back). The
-waiting room&#39;s Leave is its own.</p>
 </dd>
 <dt><a href="#mainMenu">mainMenu()</a></dt>
 <dd><p>The entry screen. It shows the game types (presets) first. Choosing one reveals the lobby, which is the form for the
@@ -3461,7 +3457,7 @@ as the same), shortened to keep within `max` characters.
 
 ## presetListener(e, target)
 The choices on the entry screen. A game type shows its lobby (see showLobby); Multiplayer asks first where to play.
-Back goes one screen back, Main menu all the way. The buttons are told apart by their class names, so one listener handles all of them.
+Back goes one screen back. The buttons are told apart by their class names, so one listener handles all of them.
 
 **Kind**: global function  
 
@@ -5449,13 +5445,6 @@ The sensor-scan choices, the same for a local game and an online one.
 
 ## extraShotOptions()
 The choices for the house rule "Shots each turn".
-
-**Kind**: global function  
-<a name="toMainMenu"></a>
-
-## toMainMenu()
-The way back to the first screen from any depth, at the end of each lobby screen (Back goes one screen back). The
-waiting room's Leave is its own.
 
 **Kind**: global function  
 <a name="mainMenu"></a>

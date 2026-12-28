@@ -7,7 +7,7 @@ import type { DomItem } from 'treeloom/dist/domItem/types'
 
 /**
  * The choices on the entry screen. A game type shows its lobby (see showLobby); Multiplayer asks first where to play.
- * Back goes one screen back, Main menu all the way. The buttons are told apart by their class names, so one listener handles all of them.
+ * Back goes one screen back. The buttons are told apart by their class names, so one listener handles all of them.
  * @param e
  * @param target
  */
@@ -22,7 +22,7 @@ const presetListener = (e: Event, target: DomItem): void => {
     showScreen(menu, getGameMode(menu) === 'multi' ? 'multi-choice' : 'presets')
   } else if (className.includes('choose-multiplayer')) {
     showScreen(menu, 'multi-choice')
-  } else if (className.includes('multi-back') || className.includes('to-main-menu')) {
+  } else if (className.includes('multi-back')) {
     showScreen(menu, 'presets')
   }
 }

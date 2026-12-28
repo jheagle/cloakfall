@@ -67,9 +67,9 @@ body:not(:has(main .main-menu)) .intro-demo
   position: relative
   z-index: 1
 
-// The ways back to the main menu before a game starts (CLOA-62): at the end of each lobby screen, and above the board
-// while ships are placed and the order is chosen (src/view/leaveGame.ts), with its question over the board
-.leave-game button, .main-menu .to-main-menu
+// The way back to the main menu above the board while ships are placed and the order is chosen (src/view/leaveGame.ts,
+// CLOA-62), with its question over the board
+.leave-game button
   box-sizing: border-box
   min-height: 4.4rem
   padding: .4rem 1.4rem
@@ -83,10 +83,6 @@ body:not(:has(main .main-menu)) .intro-demo
 
   &:hover, &:focus-visible
     border-color: #ff8a3d
-
-.main-menu .to-main-menu
-  display: block
-  width: 100%
 
 .leave-game
   position: relative
