@@ -36,77 +36,111 @@
         transition: all 250ms cubic-bezier(.19,1,.22,1) 50ms
 
 // The panel between turns: a local game's, and online, its two (CLOA-29): the ready-up under each player's own board,
-// and the host's choice of who goes first. One look for all of them, so online reads like the game people know
+// and the host's choice of who goes first. One look for all of them, the menus' own (CLOA-61, CLOA-62): a dark panel,
+// fields and buttons in one style, and the way on (Done, Ready, Continue) in orange
 .placement, .remote-ordering, .remote-placement-panel
   position: sticky
   top: 0
   z-index: 10
-  color: white
+  box-sizing: border-box
+  max-width: 60rem
+  margin: .8rem auto 0
+  display: flex
+  flex-wrap: wrap
+  justify-content: center
+  gap: 1.2rem
+  padding: 1.6rem
+  border: .1rem solid #2a3350
+  border-radius: 1.2rem
+  background-color: rgba(7, 11, 22, .92)
+  color: #e8ecf8
+  color-scheme: dark
   font-size: 1.6rem
   text-align: center
-  padding: 1.5rem 2rem
-  background-color: #222
 
-  p
-    margin: 0 0 1.2rem
+  p, .name-field
+    flex: 1 1 100%
+    // Never wider than the panel, however wide a text field would like to be
+    min-width: 0
+    margin: 0
+
+  // The label beside the field: one row less
+  .name-field
+    display: flex
+    align-items: center
+    gap: 1.2rem
+
+    label
+      flex: none
+
+    .name-row
+      flex: 1 1 auto
+      min-width: 0
+      gap: .6rem
 
   // 16px or more: iOS zooms the page into any text field smaller than that when it gets focus
   .placement-name
-    font-size: 1.8rem
-    padding: .6rem 1rem
-    margin: .4rem 1rem
-    border-radius: .6rem
-    border: none
-    max-width: calc(100% - 2rem)
     box-sizing: border-box
+    min-height: 4.8rem
+    padding: .6rem 1.2rem
+    border: .1rem solid #3a4770
+    border-radius: .8rem
+    background-color: #10172c
+    color: #e8ecf8
+    font: inherit
+    font-size: 1.7rem
 
-  .name-field
-    width: min(38rem, 100%)
-    margin: 0 auto 1rem
-
-    label
-      display: block
+    &:hover, &:focus-visible
+      border-color: #ff8a3d
 
   button
+    flex: 1 1 14rem
+    min-width: 0
+    min-height: 5.2rem
+    padding: .4rem .8rem
+    border: .1rem solid #3a4770
+    border-radius: .8rem
+    background-color: #10172c
+    color: #e8ecf8
+    font: inherit
     font-size: 1.8rem
     font-weight: 700
-    min-width: 14rem
-    margin: .4rem 1rem
-    padding: 1rem 2.4rem
-    border: none
-    border-radius: .6rem
-    background-color: white
-    color: #333
     cursor: pointer
 
-    &:hover:not(:disabled)
-      color: green
+    &:hover:not(:disabled), &:focus-visible
+      border-color: #ff8a3d
 
     &:disabled
-      color: #888
-      background-color: #555
+      color: #7d879f
       cursor: not-allowed
 
+  .placement-continue, .placement-done, .remote-placement-ready
+    &:not(:disabled)
+      border-color: #ff8a3d
+      background-color: #ff8a3d
+      color: #10172c
+
+      &:hover, &:focus-visible
+        background-color: #ffa466
+
   // Smaller than the panel's own buttons, beside the name
-  .name-dice, .name-clear
-    min-width: 0
-    margin: 0
+  .name-row .name-dice, .name-row .name-clear
+    flex: none
+    width: 4.8rem
+    height: 4.8rem
+    min-height: 0
     padding: 0
 
-  // Randomise and Clear: the shortcuts, quieter than placing by hand and Done (CLOA-23)
-  .placement-randomise, .placement-clear, .remote-placement-randomise, .remote-placement-clear
-    background-color: transparent
-    color: white
-    border: .2rem solid #888
+// On a phone (playerBar.ts's PHONE_MEDIA) closer together, with the three buttons on one row, so it fits under the board
+@media (max-width: 759px), (max-height: 500px)
+  .placement, .remote-ordering, .remote-placement-panel
+    gap: .8rem
+    padding: 1.2rem
 
-    &:hover:not(:disabled)
-      color: #8f8
-      border-color: #8f8
-
-    &:disabled
-      color: #777
-      background-color: transparent
-      border-color: #555
+    button
+      flex-basis: 8rem
+      padding: .4rem
+      font-size: 1.6rem
 
 // The online ready-up sits under the player's own board, in the flow of the page, not stuck to the top
 .remote-placement-panel
