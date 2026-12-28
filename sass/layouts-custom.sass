@@ -740,42 +740,6 @@ body.has-turn-banner main.game > .boards
   body.own-board-open .turn-banner
     visibility: hidden
 
-  // The placement panel (and online, its two: game-pieces.sass): its buttons share the width, side by side, each at
-  // least 52px tall
-  .placement, .remote-ordering, .remote-placement-panel
-    display: flex
-    flex-wrap: wrap
-    justify-content: center
-    gap: .8rem
-    padding: 1.2rem
-
-    p, .name-field
-      flex: 1 1 100%
-
-    .name-field
-      margin: 0
-
-      .name-row .name-dice, .name-row .name-clear
-        flex: none
-        width: 4.8rem
-        height: 4.8rem
-        min-height: 0
-
-    p
-      margin: 0
-
-    .placement-name
-      max-width: none
-      margin: 0
-      min-height: 4.8rem
-
-    button
-      flex: 1 1 14rem
-      min-width: 0
-      min-height: 5.2rem
-      margin: 0
-      font-size: 2rem
-
 @media (max-width: 759px) and (min-height: 501px)
   // Upright phones (sideways ones are sized by height above, with the turn banner in the corner): the board fills the
   // width (less the page's edges), but never so tall that it runs under the bar or the panel:
